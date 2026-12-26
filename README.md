@@ -46,3 +46,8 @@ A shop order management system for a kirana shop, home food seller, or fish sell
 - `DEBUG`
 - `ALLOWED_HOSTS`
 - `CORS_ALLOWED_ORIGINS`
+- `DB_NAME`
+- `DB_USER`
+- `DB_PASSWORD`
+- `DB_HOST`
+- `DB_PORT`
