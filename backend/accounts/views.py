@@ -8,7 +8,13 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from shops.models import Shop
 from .models import OwnerProfile
-from .serializers import RegisterSerializer, serialize_shop, serialize_user
+from .serializers import (
+    ChangePasswordSerializer,
+    RegisterSerializer,
+    ShopSettingsSerializer,
+    serialize_shop,
+    serialize_user,
+)
 from .utils import normalize_indian_mobile, strip_mobile_formatting
 
 User = get_user_model()
@@ -165,4 +171,60 @@ class RegisterView(APIView):
                 'shop': serialize_shop(shop, request=request),
             },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class ShopSettingsView(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get(self, request):
+        shop = request.user.shops.first()
+        if not shop:
+            return Response(
+                {'detail': 'No shop is linked to this account.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(
+            {
+                'user': serialize_user(request.user),
+                'shop': serialize_shop(shop, request=request),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def patch(self, request):
+        shop = request.user.shops.first()
+        if not shop:
+            return Response(
+                {'detail': 'No shop is linked to this account.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        serializer = ShopSettingsSerializer(shop, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        shop = serializer.save()
+        return Response(
+            {
+                'user': serialize_user(request.user),
+                'shop': serialize_shop(shop, request=request),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data, context={'request': request}
+        )
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        request.user.set_password(serializer.validated_data['new_password'])
+        request.user.save(update_fields=['password'])
+        return Response(
+            {'detail': 'Password updated successfully.'},
+            status=status.HTTP_200_OK,
         )

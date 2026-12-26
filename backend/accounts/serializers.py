@@ -40,6 +40,11 @@ def serialize_shop(shop, request=None):
         logo_url = shop.logo.url
         if request is not None:
             logo_url = request.build_absolute_uri(logo_url)
+    upi_qr_code_url = None
+    if shop.upi_qr_code:
+        upi_qr_code_url = shop.upi_qr_code.url
+        if request is not None:
+            upi_qr_code_url = request.build_absolute_uri(upi_qr_code_url)
     return {
         'id': shop.id,
         'name': shop.name,
@@ -50,6 +55,7 @@ def serialize_shop(shop, request=None):
         'city': shop.city,
         'pin_code': shop.pin_code,
         'logo_url': logo_url,
+        'upi_qr_code_url': upi_qr_code_url,
         'upi_id': shop.upi_id,
         'delivery_available': shop.delivery_available,
         'pickup_available': shop.pickup_available,
@@ -281,3 +287,145 @@ class RegisterSerializer(serializers.Serializer):
             )
 
         return user, shop
+
+
+def validate_uploaded_image(file):
+    if not file:
+        return None
+    ext = os.path.splitext(file.name or '')[1].lower()
+    if ext == '.svg' or getattr(file, 'content_type', '') == 'image/svg+xml':
+        raise serializers.ValidationError(
+            'SVG files are not allowed. Upload JPG, PNG, or WEBP.'
+        )
+    if ext not in ALLOWED_LOGO_EXTENSIONS:
+        raise serializers.ValidationError(
+            'Only JPG, JPEG, PNG, and WEBP images are allowed.'
+        )
+    if file.size > MAX_LOGO_SIZE_BYTES:
+        raise serializers.ValidationError('Image must be 2 MB or smaller.')
+    try:
+        image = Image.open(file)
+        image_format = (image.format or '').upper()
+        image.verify()
+    except (UnidentifiedImageError, OSError):
+        raise serializers.ValidationError('Upload a valid image file.')
+    if image_format not in ALLOWED_LOGO_FORMATS:
+        raise serializers.ValidationError(
+            'Only JPG, JPEG, PNG, and WEBP images are allowed.'
+        )
+    file.seek(0)
+    return file
+
+
+class ShopSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Shop
+        fields = (
+            'name',
+            'shop_category',
+            'whatsapp_number',
+            'address',
+            'city',
+            'pin_code',
+            'logo',
+            'upi_id',
+            'upi_qr_code',
+            'delivery_available',
+            'pickup_available',
+            'gst_number',
+            'is_open',
+        )
+
+    def validate_name(self, value):
+        cleaned = value.strip()
+        if len(cleaned) < 3:
+            raise serializers.ValidationError(
+                'Shop name must be at least 3 characters.'
+            )
+        return cleaned
+
+    def validate_whatsapp_number(self, value):
+        normalized = normalize_indian_mobile(value)
+        if not normalized:
+            raise serializers.ValidationError(
+                'Enter a valid 10-digit Indian mobile number.'
+            )
+        qs = Shop.objects.filter(whatsapp_number=normalized)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError(
+                'Another shop already uses this WhatsApp number.'
+            )
+        return normalized
+
+    def validate_pin_code(self, value):
+        cleaned = (value or '').strip()
+        if cleaned and not re.fullmatch(r'[1-9]\d{5}', cleaned):
+            raise serializers.ValidationError(
+                'PIN code must be exactly 6 digits and cannot start with 0.'
+            )
+        return cleaned
+
+    def validate_upi_id(self, value):
+        cleaned = (value or '').strip()
+        if cleaned and '@' not in cleaned:
+            raise serializers.ValidationError(
+                'Enter a valid UPI ID containing @.'
+            )
+        return cleaned
+
+    def validate_gst_number(self, value):
+        cleaned = (value or '').strip().upper()
+        if cleaned and not GST_REGEX.match(cleaned):
+            raise serializers.ValidationError(
+                'Enter a valid 15-character GST number.'
+            )
+        return cleaned
+
+    def validate_logo(self, file):
+        return validate_uploaded_image(file)
+
+    def validate_upi_qr_code(self, file):
+        return validate_uploaded_image(file)
+
+    def validate(self, attrs):
+        delivery = attrs.get(
+            'delivery_available',
+            self.instance.delivery_available if self.instance else False,
+        )
+        pickup = attrs.get(
+            'pickup_available',
+            self.instance.pickup_available if self.instance else True,
+        )
+        if not delivery and not pickup:
+            raise serializers.ValidationError(
+                {
+                    'delivery_available': [
+                        'At least one of delivery or pickup must be enabled.'
+                    ]
+                }
+            )
+        return attrs
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    confirm_password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        if attrs['new_password'] != attrs['confirm_password']:
+            raise serializers.ValidationError(
+                {'confirm_password': ['New passwords do not match.']}
+            )
+        user = self.context['request'].user
+        if not user.check_password(attrs['current_password']):
+            raise serializers.ValidationError(
+                {'current_password': ['Current password is incorrect.']}
+            )
+        try:
+            validate_password(attrs['new_password'], user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'new_password': list(exc.messages)})
+        return attrs

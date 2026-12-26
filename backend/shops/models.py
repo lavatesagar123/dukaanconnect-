@@ -33,6 +33,7 @@ class Shop(models.Model):
     city = models.CharField(max_length=100, blank=True)
     pin_code = models.CharField(max_length=6, blank=True)
     logo = models.ImageField(upload_to='shop_logos/', blank=True, null=True)
+    upi_qr_code = models.ImageField(upload_to='shop_qr/', blank=True, null=True)
     upi_id = models.CharField(max_length=100, blank=True)
     delivery_available = models.BooleanField(default=False)
     pickup_available = models.BooleanField(default=True)

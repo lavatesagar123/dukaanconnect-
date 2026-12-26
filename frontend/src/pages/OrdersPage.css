@@ -1,0 +1,268 @@
+.orders-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.orders-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.orders-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #15241c;
+}
+
+.orders-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  color: #66766c;
+}
+
+.orders-select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #ced8d2;
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: #15241c;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.orders-alert {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background-color: #fef3f2;
+  border: 1px solid #fecdca;
+  color: #b42318;
+  font-size: 0.9rem;
+}
+
+.orders-card {
+  background-color: #ffffff;
+  border: 1px solid #e1eae4;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(15, 107, 67, 0.04);
+  overflow: hidden;
+}
+
+.orders-empty {
+  padding: 40px 24px;
+  text-align: center;
+  color: #66766c;
+}
+
+.orders-empty-title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #15241c;
+}
+
+.orders-empty-text {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.orders-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.orders-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.orders-table th {
+  text-align: left;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #66766c;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e6eee8;
+  background-color: #fafcfb;
+}
+
+.orders-table td {
+  padding: 12px 16px;
+  font-size: 0.92rem;
+  border-bottom: 1px solid #f0f5f2;
+}
+
+.orders-code {
+  font-weight: 700;
+  color: #0f6b43;
+}
+
+.orders-pill {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.orders-pay-paid,
+.orders-status-completed {
+  background-color: #e6f7ec;
+  color: #0f6b43;
+}
+
+.orders-pay-pending,
+.orders-status-new {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.orders-status-accepted {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.orders-status-cancelled {
+  background-color: #fef3f2;
+  color: #b42318;
+}
+
+.orders-view-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #dbe5dd;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #0f6b43;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.orders-view-btn:hover {
+  background-color: #e6f7ec;
+}
+
+/* Modal */
+.orders-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(21, 36, 28, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 60;
+}
+
+.orders-modal {
+  width: 100%;
+  max-width: 500px;
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 20px 50px rgba(10, 77, 48, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.orders-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.orders-modal-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.orders-modal-sub {
+  margin: 3px 0 0;
+  font-size: 0.88rem;
+  color: #66766c;
+}
+
+.orders-close-btn {
+  border: none;
+  background: transparent;
+  font-size: 1.6rem;
+  color: #66766c;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.orders-detail-heading {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #66766c;
+}
+
+.orders-item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.orders-item-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.92rem;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f0f5f2;
+}
+
+.orders-total-row {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #15241c;
+}
+
+.orders-controls-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.orders-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #15241c;
+}
+
+.orders-notes {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #4f6156;
+  background-color: #f8fbf9;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+@media (max-width: 560px) {
+  .orders-controls-grid {
+    grid-template-columns: 1fr;
+  }
+}
