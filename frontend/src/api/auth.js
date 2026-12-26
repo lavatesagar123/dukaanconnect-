@@ -67,3 +67,13 @@ export async function getCurrentOwner() {
   });
   return response.data;
 }
+
+export async function getDashboardSummary() {
+  const token = getAccessToken();
+  const response = await axios.get('/api/auth/dashboard/', {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return response.data;
+}

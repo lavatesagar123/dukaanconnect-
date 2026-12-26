@@ -110,6 +110,42 @@ class MeView(APIView):
         )
 
 
+class DashboardSummaryView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        shop = user.shops.first()
+        user_data = serialize_user(user)
+        return Response(
+            {
+                'user': user_data,
+                'shop': serialize_shop(shop, request=request),
+                'stats': {
+                    'today_orders': 0,
+                    'today_orders_change': 0,
+                    'today_sales': 0,
+                    'today_sales_change': 0,
+                    'pending_payments': 0,
+                    'pending_orders_count': 0,
+                    'week_total_sales': 0,
+                    'week_sales_change': 0,
+                },
+                'recent_orders': [],
+                'sales_overview': [
+                    {'day': 'Mon', 'amount': 0},
+                    {'day': 'Tue', 'amount': 0},
+                    {'day': 'Wed', 'amount': 0},
+                    {'day': 'Thu', 'amount': 0},
+                    {'day': 'Fri', 'amount': 0},
+                    {'day': 'Sat', 'amount': 0},
+                    {'day': 'Sun', 'amount': 0},
+                ],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class RegisterView(APIView):
     permission_classes = [AllowAny]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
