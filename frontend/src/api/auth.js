@@ -1,0 +1,53 @@
+import axios from 'axios';
+
+const ACCESS_TOKEN_KEY = 'dc_access_token';
+const REFRESH_TOKEN_KEY = 'dc_refresh_token';
+
+function clearTokens() {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+  sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+}
+
+export function getAccessToken() {
+  return (
+    localStorage.getItem(ACCESS_TOKEN_KEY) ||
+    sessionStorage.getItem(ACCESS_TOKEN_KEY) ||
+    ''
+  );
+}
+
+export function logoutOwner() {
+  clearTokens();
+}
+
+export async function loginOwner(identifier, password, rememberMe = false) {
+  const response = await axios.post('/api/auth/login/', {
+    identifier,
+    password,
+  });
+
+  const data = response.data || {};
+  clearTokens();
+
+  const targetStorage = rememberMe ? localStorage : sessionStorage;
+  if (data.access) {
+    targetStorage.setItem(ACCESS_TOKEN_KEY, data.access);
+  }
+  if (data.refresh) {
+    targetStorage.setItem(REFRESH_TOKEN_KEY, data.refresh);
+  }
+
+  return data;
+}
+
+export async function getCurrentOwner() {
+  const token = getAccessToken();
+  const response = await axios.get('/api/auth/me/', {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return response.data;
+}
