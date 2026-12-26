@@ -42,6 +42,22 @@ export async function loginOwner(identifier, password, rememberMe = false) {
   return data;
 }
 
+export async function registerOwner(formData) {
+  const response = await axios.post('/api/auth/register/', formData);
+
+  const data = response.data || {};
+  clearTokens();
+
+  if (data.access) {
+    sessionStorage.setItem(ACCESS_TOKEN_KEY, data.access);
+  }
+  if (data.refresh) {
+    sessionStorage.setItem(REFRESH_TOKEN_KEY, data.refresh);
+  }
+
+  return data;
+}
+
 export async function getCurrentOwner() {
   const token = getAccessToken();
   const response = await axios.get('/api/auth/me/', {

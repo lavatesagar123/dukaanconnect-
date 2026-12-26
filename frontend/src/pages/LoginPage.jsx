@@ -703,7 +703,7 @@ function LoginPage() {
               <button
                 type="button"
                 className="login-link-btn login-register-link"
-                onClick={handleComingSoon}
+                onClick={() => navigate('/register')}
               >
                 Register Now
               </button>
