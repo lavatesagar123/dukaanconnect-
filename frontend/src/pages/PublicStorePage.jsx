@@ -212,6 +212,10 @@ function PublicStorePage() {
   async function handleCheckoutSubmit(event) {
     event.preventDefault();
     setCartError('');
+    if (!/^\d{10}$/.test(customerPhone)) {
+      setCartError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
     setIsCheckingOut(true);
     try {
       const result = await submitCheckout(slug, {
@@ -655,9 +659,16 @@ function PublicStorePage() {
                         <span>Mobile Number *</span>
                         <input
                           type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
+                          pattern="[0-9]{10}"
                           required
                           value={customerPhone}
-                          onChange={(e) => setCustomerPhone(e.target.value)}
+                          onChange={(e) =>
+                            setCustomerPhone(
+                              e.target.value.replace(/\D/g, '').slice(0, 10)
+                            )
+                          }
                           placeholder="10-digit mobile number"
                         />
                       </label>

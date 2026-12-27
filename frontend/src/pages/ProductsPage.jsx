@@ -5,6 +5,7 @@ import {
   deleteProduct,
   fetchCategories,
   fetchProducts,
+  searchProductImages,
   updateProduct,
 } from '../api/products';
 import './ProductsPage.css';
@@ -33,6 +34,14 @@ function ProductsPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
+  const [imageMode, setImageMode] = useState('upload'); // 'upload' | 'search'
+  const [selectedOnlineImage, setSelectedOnlineImage] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchProvider, setSearchProvider] = useState('');
+  const [isSearchingImages, setIsSearchingImages] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [hasSearched, setHasSearched] = useState(false);
   const [formError, setFormError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -60,11 +69,23 @@ function ProductsPage() {
     loadData();
   }, []);
 
+  function resetImageSearchState() {
+    setImageMode('upload');
+    setSelectedOnlineImage(null);
+    setSearchQuery('');
+    setSearchResults([]);
+    setSearchProvider('');
+    setSearchError('');
+    setHasSearched(false);
+    setIsSearchingImages(false);
+  }
+
   function openAddModal() {
     setEditingId(null);
     setForm(EMPTY_FORM);
     setImageFile(null);
     setImagePreview('');
+    resetImageSearchState();
     setFormError('');
     setNewCategoryName('');
     setShowModal(true);
@@ -82,6 +103,7 @@ function ProductsPage() {
     });
     setImageFile(null);
     setImagePreview(product.image_url || '');
+    resetImageSearchState();
     setFormError('');
     setNewCategoryName('');
     setShowModal(true);
@@ -104,8 +126,55 @@ function ProductsPage() {
       return;
     }
     setImageFile(file);
+    setSelectedOnlineImage(null);
     setImagePreview(URL.createObjectURL(file));
     setFormError('');
+  }
+
+  async function handleImageSearch() {
+    const cleaned = (searchQuery || form.name).trim();
+    if (cleaned.length < 2) {
+      setSearchError('Enter at least 2 characters to search images.');
+      return;
+    }
+    if (!searchQuery.trim()) {
+      setSearchQuery(cleaned);
+    }
+    setIsSearchingImages(true);
+    setSearchError('');
+    setHasSearched(true);
+    try {
+      const data = await searchProductImages(cleaned);
+      setSearchResults(data.results || []);
+      setSearchProvider(data.provider || '');
+    } catch (err) {
+      setSearchResults([]);
+      setSearchError(
+        err.response?.data?.detail ||
+          'Could not search images right now. Please try again.'
+      );
+    } finally {
+      setIsSearchingImages(false);
+    }
+  }
+
+  function handleSelectOnlineImage(item) {
+    setSelectedOnlineImage(item);
+    setImageFile(null);
+    if (fileRef.current) {
+      fileRef.current.value = '';
+    }
+    setImagePreview(item.thumbnail_url || item.image_url);
+    setFormError('');
+  }
+
+  function handleClearSelectedImage() {
+    setSelectedOnlineImage(null);
+    setImageFile(null);
+    if (fileRef.current) {
+      fileRef.current.value = '';
+    }
+    setImagePreview('');
   }
 
   async function handleAddCategory() {
@@ -160,6 +229,8 @@ function ProductsPage() {
     payload.append('is_active', String(form.is_active));
     if (imageFile) {
       payload.append('image', imageFile);
+    } else if (selectedOnlineImage?.image_url) {
+      payload.append('remote_image_url', selectedOnlineImage.image_url);
     }
 
     setIsSaving(true);
@@ -429,20 +500,161 @@ function ProductsPage() {
               </div>
 
               <div className="products-field">
-                <label htmlFor="prod-image">Product Image (Optional)</label>
-                <input
-                  ref={fileRef}
-                  id="prod-image"
-                  type="file"
-                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                  onChange={handleImageSelect}
-                />
-                {imagePreview && (
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="products-preview-img"
+                <span>Product Image (Optional)</span>
+                <div className="products-image-tabs" role="tablist" aria-label="Product image source">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={imageMode === 'upload'}
+                    className={`products-image-tab${
+                      imageMode === 'upload' ? ' products-image-tab-active' : ''
+                    }`}
+                    onClick={() => setImageMode('upload')}
+                  >
+                    Upload from Device
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={imageMode === 'search'}
+                    className={`products-image-tab${
+                      imageMode === 'search' ? ' products-image-tab-active' : ''
+                    }`}
+                    onClick={() => {
+                      setImageMode('search');
+                      if (!searchQuery && form.name.trim().length >= 2) {
+                        setSearchQuery(form.name.trim());
+                      }
+                    }}
+                  >
+                    Search Online
+                  </button>
+                </div>
+
+                {imageMode === 'upload' ? (
+                  <input
+                    ref={fileRef}
+                    id="prod-image"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    onChange={handleImageSelect}
                   />
+                ) : (
+                  <div className="products-image-search-box">
+                    <div className="products-quick-cat">
+                      <input
+                        type="text"
+                        className="products-input products-input-sm"
+                        placeholder="Search e.g. Basmati Rice, Fresh Milk"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleImageSearch();
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="products-action-btn"
+                        onClick={handleImageSearch}
+                        disabled={isSearchingImages}
+                      >
+                        {isSearchingImages ? 'Searching...' : 'Search'}
+                      </button>
+                    </div>
+
+                    {searchError && (
+                      <p className="products-search-error" role="alert">
+                        {searchError}
+                      </p>
+                    )}
+
+                    {isSearchingImages ? (
+                      <p className="products-search-hint">Searching licensed images...</p>
+                    ) : searchResults.length > 0 ? (
+                      <>
+                        <div className="products-search-grid">
+                          {searchResults.map((item) => {
+                            const isSelected =
+                              selectedOnlineImage?.id === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                className={`products-search-item${
+                                  isSelected
+                                    ? ' products-search-item-selected'
+                                    : ''
+                                }`}
+                                onClick={() => handleSelectOnlineImage(item)}
+                                title={item.title}
+                              >
+                                <img
+                                  src={item.thumbnail_url || item.image_url}
+                                  alt={item.title}
+                                  className="products-search-thumb"
+                                  loading="lazy"
+                                />
+                                <span className="products-search-license">
+                                  {item.license}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="products-search-hint">
+                          Source:{' '}
+                          {searchProvider === 'pexels'
+                            ? 'Pexels (free to use)'
+                            : 'Openverse (Creative Commons — commercial use)'}
+                          . Selected image is downloaded and stored securely.
+                        </p>
+                      </>
+                    ) : hasSearched && !searchError ? (
+                      <p className="products-search-hint">
+                        No matching images found. Try a simpler keyword.
+                      </p>
+                    ) : (
+                      <p className="products-search-hint">
+                        Search for a product photo and click any result to select it.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {imagePreview && (
+                  <div className="products-preview-row">
+                    <img
+                      src={imagePreview}
+                      alt="Preview"
+                      className="products-preview-img"
+                    />
+                    <div className="products-preview-meta">
+                      {selectedOnlineImage ? (
+                        <span className="products-search-hint">
+                          Selected: <strong>{selectedOnlineImage.source}</strong>{' '}
+                          ({selectedOnlineImage.license}
+                          {selectedOnlineImage.creator
+                            ? ` • ${selectedOnlineImage.creator}`
+                            : ''}
+                          )
+                        </span>
+                      ) : (
+                        <span className="products-search-hint">
+                          Image ready to save
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="products-remove-preview-btn"
+                        onClick={handleClearSelectedImage}
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
 

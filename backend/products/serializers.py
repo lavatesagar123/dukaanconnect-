@@ -2,6 +2,7 @@ import os
 from PIL import Image, UnidentifiedImageError
 from rest_framework import serializers
 
+from .image_search import ImageSearchError, download_verified_image
 from .models import Category, Product
 
 ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
@@ -27,6 +28,9 @@ class CategorySerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     category_name = serializers.SerializerMethodField()
     image_url = serializers.SerializerMethodField()
+    remote_image_url = serializers.URLField(
+        write_only=True, required=False, allow_blank=True, default=''
+    )
     status = serializers.ReadOnlyField()
 
     class Meta:
@@ -40,6 +44,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'stock',
             'unit',
             'image',
+            'remote_image_url',
             'image_url',
             'is_active',
             'status',
@@ -110,3 +115,19 @@ class ProductSerializer(serializers.ModelSerializer):
             )
         file.seek(0)
         return file
+
+    def _resolve_remote_image(self, validated_data):
+        remote_url = (validated_data.pop('remote_image_url', '') or '').strip()
+        if remote_url and not validated_data.get('image'):
+            try:
+                validated_data['image'] = download_verified_image(remote_url)
+            except ImageSearchError as exc:
+                raise serializers.ValidationError({'remote_image_url': [str(exc)]})
+
+    def create(self, validated_data):
+        self._resolve_remote_image(validated_data)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        self._resolve_remote_image(validated_data)
+        return super().update(instance, validated_data)

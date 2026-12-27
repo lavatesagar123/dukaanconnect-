@@ -291,7 +291,124 @@
   border-radius: 10px;
   object-fit: cover;
   border: 1px solid #dbe5dd;
-  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.products-image-tabs {
+  display: inline-flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.products-image-tab {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #dbe5dd;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #4f6156;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.products-image-tab-active {
+  background-color: #e6f7ec;
+  border-color: #0f6b43;
+  color: #0f6b43;
+}
+
+.products-image-search-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e1eae4;
+  border-radius: 10px;
+  background-color: #fafcfb;
+}
+
+.products-search-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.products-search-item {
+  position: relative;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f0f5f2;
+  cursor: pointer;
+  height: 76px;
+}
+
+.products-search-item-selected {
+  border-color: #0f6b43;
+  box-shadow: 0 0 0 2px rgba(15, 107, 67, 0.18);
+}
+
+.products-search-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.products-search-license {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background-color: rgba(21, 36, 28, 0.72);
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 600;
+}
+
+.products-search-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: #66766c;
+}
+
+.products-search-error {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #b42318;
+}
+
+.products-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.products-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.products-remove-preview-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #b42318;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .products-checkbox-row {

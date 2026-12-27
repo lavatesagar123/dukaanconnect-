@@ -148,6 +148,20 @@ class PublicCartCheckoutTests(TestCase):
         )
         self.assertEqual(res.status_code, 400)
 
+        # More than 10 digits -> 400
+        res = self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/checkout/',
+            {
+                'cart_token': self.token,
+                'customer_name': 'Amit',
+                'customer_phone': '919876543210',
+                'fulfillment_type': 'pickup',
+                'payment_method': 'cash',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 400)
+
         # Valid checkout (must stay payment_status='pending')
         res = self.client.post(
             f'/api/orders/public/{self.shop1.slug}/checkout/',

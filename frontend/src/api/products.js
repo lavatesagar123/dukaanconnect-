@@ -49,3 +49,11 @@ export async function deleteProduct(id) {
     headers: authHeaders(),
   });
 }
+
+export async function searchProductImages(query, page = 1) {
+  const response = await axios.get('/api/products/image-search/', {
+    headers: authHeaders(),
+    params: { q: query, page },
+  });
+  return response.data;
+}

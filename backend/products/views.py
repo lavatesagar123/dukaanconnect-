@@ -5,6 +5,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .image_search import ImageSearchError, search_product_images
 from .models import Category, Product
 from .serializers import CategorySerializer, ProductSerializer
 
@@ -138,3 +139,24 @@ class ProductDetailView(APIView):
             )
         product.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProductImageSearchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        query = (request.query_params.get('q') or '').strip()
+        page_raw = request.query_params.get('page', '1')
+        try:
+            page = max(1, int(page_raw))
+        except (TypeError, ValueError):
+            page = 1
+
+        try:
+            data = search_product_images(query, page=page)
+        except ImageSearchError as exc:
+            return Response(
+                {'detail': str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(data, status=status.HTTP_200_OK)

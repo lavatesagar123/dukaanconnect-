@@ -1,7 +1,7 @@
+import re
 from decimal import Decimal
 from rest_framework import serializers
 
-from accounts.utils import normalize_indian_mobile
 from .models import Cart, CartItem, Order, OrderItem
 
 
@@ -188,12 +188,12 @@ class CheckoutSerializer(serializers.Serializer):
         return cleaned
 
     def validate_customer_phone(self, value):
-        normalized = normalize_indian_mobile(value)
-        if not normalized:
+        cleaned = (value or '').strip()
+        if not re.fullmatch(r'\d{10}', cleaned):
             raise serializers.ValidationError(
-                'Enter a valid 10-digit Indian mobile number.'
+                'Enter exactly a 10-digit mobile number.'
             )
-        return normalized
+        return cleaned
 
     def validate(self, attrs):
         fulfillment_type = attrs.get('fulfillment_type', 'pickup')
