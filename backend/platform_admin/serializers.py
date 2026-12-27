@@ -5,7 +5,15 @@ from django.utils.text import slugify
 from rest_framework import serializers
 
 from shops.models import Shop
-from .models import AdminAuditLog, ShopCategory, SubscriptionPlan
+from .models import (
+    AdminAuditLog,
+    PlatformSettings,
+    ShopCategory,
+    ShopSubscription,
+    SubscriptionHistory,
+    SubscriptionPayment,
+    SubscriptionPlan,
+)
 
 User = get_user_model()
 
@@ -47,6 +55,11 @@ class AdminShopCategorySerializer(serializers.ModelSerializer):
 
 class AdminSubscriptionPlanSerializer(serializers.ModelSerializer):
     code = serializers.SlugField(required=False, allow_blank=True)
+    features = serializers.ListField(
+        child=serializers.CharField(max_length=200),
+        required=False,
+        default=list,
+    )
 
     class Meta:
         model = SubscriptionPlan
@@ -54,9 +67,14 @@ class AdminSubscriptionPlanSerializer(serializers.ModelSerializer):
             'id',
             'code',
             'name',
-            'monthly_price',
-            'max_products',
             'description',
+            'monthly_price',
+            'yearly_price',
+            'duration_days',
+            'max_products',
+            'max_orders',
+            'features',
+            'is_published',
             'is_active',
             'created_at',
             'updated_at',
@@ -74,10 +92,112 @@ class AdminSubscriptionPlanSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Monthly price cannot be negative.')
         return value
 
+    def validate_yearly_price(self, value):
+        if value < 0:
+            raise serializers.ValidationError('Yearly price cannot be negative.')
+        return value
+
     def validate(self, attrs):
         if not self.instance and not (attrs.get('code') or '').strip():
             attrs['code'] = slugify(attrs['name'])
         return attrs
+
+
+class PlatformSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PlatformSettings
+        fields = ('subscriptions_enabled', 'updated_at')
+        read_only_fields = ('updated_at',)
+
+
+class SubscriptionPaymentSerializer(serializers.ModelSerializer):
+    plan_name = serializers.CharField(source='plan.name', read_only=True)
+    payment_method_display = serializers.CharField(
+        source='get_payment_method_display', read_only=True
+    )
+    verification_status_display = serializers.CharField(
+        source='get_verification_status_display', read_only=True
+    )
+
+    class Meta:
+        model = SubscriptionPayment
+        fields = (
+            'id',
+            'plan',
+            'plan_name',
+            'amount',
+            'payment_method',
+            'payment_method_display',
+            'transaction_reference',
+            'verification_status',
+            'verification_status_display',
+            'notes',
+            'verified_at',
+            'created_at',
+        )
+
+
+class SubscriptionHistorySerializer(serializers.ModelSerializer):
+    changed_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SubscriptionHistory
+        fields = (
+            'id',
+            'action',
+            'previous_plan_name',
+            'new_plan_name',
+            'previous_status',
+            'new_status',
+            'note',
+            'changed_by_name',
+            'created_at',
+        )
+
+    def get_changed_by_name(self, obj):
+        if not obj.changed_by:
+            return 'System'
+        if obj.changed_by.is_superuser:
+            return 'Super Admin'
+        return (
+            f'{obj.changed_by.first_name} {obj.changed_by.last_name}'.strip()
+            or obj.changed_by.username
+        )
+
+
+class ShopSubscriptionSerializer(serializers.ModelSerializer):
+    shop_id = serializers.IntegerField(source='shop.id', read_only=True)
+    shop_name = serializers.CharField(source='shop.name', read_only=True)
+    owner_name = serializers.SerializerMethodField()
+    plan_details = AdminSubscriptionPlanSerializer(source='plan', read_only=True)
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    billing_cycle_display = serializers.CharField(
+        source='get_billing_cycle_display', read_only=True
+    )
+
+    class Meta:
+        model = ShopSubscription
+        fields = (
+            'id',
+            'shop_id',
+            'shop_name',
+            'owner_name',
+            'plan',
+            'plan_details',
+            'status',
+            'status_display',
+            'billing_cycle',
+            'billing_cycle_display',
+            'start_date',
+            'expiry_date',
+            'auto_renew',
+            'created_at',
+            'updated_at',
+        )
+
+    def get_owner_name(self, obj):
+        owner = obj.shop.owner
+        return f'{owner.first_name} {owner.last_name}'.strip() or owner.username
 
 
 class AdminShopUpdateSerializer(serializers.ModelSerializer):

@@ -71,6 +71,13 @@ class ProductListCreateView(APIView):
                 {'detail': 'No shop is linked to this account.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        from platform_admin.subscriptions import check_product_limit
+        allowed, limit_message = check_product_limit(shop)
+        if not allowed:
+            return Response(
+                {'detail': limit_message},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = ProductSerializer(
             data=request.data, context={'request': request, 'shop': shop}
         )

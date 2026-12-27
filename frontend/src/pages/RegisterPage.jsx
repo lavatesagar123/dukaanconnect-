@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getAccessToken, registerOwner } from '../api/auth';
+import { fetchPublicSubscriptionPlans } from '../api/subscriptions';
 import './RegisterPage.css';
 
 const SHOP_CATEGORIES = [
@@ -211,6 +212,10 @@ function RegisterPage() {
 
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState('');
+  const [subscriptionsEnabled, setSubscriptionsEnabled] = useState(false);
+  const [plans, setPlans] = useState([]);
+  const [selectedPlanId, setSelectedPlanId] = useState(null);
+  const [billingCycle, setBillingCycle] = useState('monthly');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -220,7 +225,21 @@ function RegisterPage() {
   useEffect(() => {
     if (getAccessToken()) {
       navigate('/dashboard', { replace: true });
+      return;
     }
+    fetchPublicSubscriptionPlans()
+      .then((d) => {
+        const enabled = Boolean(d.subscriptions_enabled);
+        setSubscriptionsEnabled(enabled);
+        if (enabled && Array.isArray(d.plans) && d.plans.length > 0) {
+          setPlans(d.plans);
+          const freePlan = d.plans.find((p) => Number(p.monthly_price) === 0);
+          setSelectedPlanId((freePlan || d.plans[0]).id);
+        }
+      })
+      .catch(() => {
+        setSubscriptionsEnabled(false);
+      });
   }, [navigate]);
 
   useEffect(() => {
@@ -467,6 +486,10 @@ function RegisterPage() {
       payload.append('delivery_available', String(formData.delivery_available));
       payload.append('pickup_available', String(formData.pickup_available));
       payload.append('gst_number', formData.gst_number.trim().toUpperCase());
+      if (subscriptionsEnabled && selectedPlanId) {
+        payload.append('plan_id', String(selectedPlanId));
+        payload.append('billing_cycle', billingCycle);
+      }
 
       await registerOwner(payload);
       navigate('/dashboard', { replace: true });
@@ -1156,6 +1179,108 @@ function RegisterPage() {
                     {fieldErrors.delivery_available ||
                       fieldErrors.pickup_available}
                   </p>
+                )}
+
+                {subscriptionsEnabled && plans.length > 0 && (
+                  <div className="register-review-box" style={{ marginBottom: 14 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                        marginBottom: 10,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <h3 className="register-review-title" style={{ margin: 0 }}>
+                        Choose Subscription Plan
+                      </h3>
+                      <div style={{ display: 'inline-flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          onClick={() => setBillingCycle('monthly')}
+                          style={{
+                            padding: '4px 10px',
+                            borderRadius: 999,
+                            border: '1px solid #0f6b43',
+                            background: billingCycle === 'monthly' ? '#0f6b43' : '#fff',
+                            color: billingCycle === 'monthly' ? '#fff' : '#0f6b43',
+                            fontSize: '0.78rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Monthly
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBillingCycle('yearly')}
+                          style={{
+                            padding: '4px 10px',
+                            borderRadius: 999,
+                            border: '1px solid #0f6b43',
+                            background: billingCycle === 'yearly' ? '#0f6b43' : '#fff',
+                            color: billingCycle === 'yearly' ? '#fff' : '#0f6b43',
+                            fontSize: '0.78rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Yearly
+                        </button>
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                        gap: 10,
+                      }}
+                    >
+                      {plans.map((plan) => {
+                        const isSelected = selectedPlanId === plan.id;
+                        const price =
+                          billingCycle === 'yearly'
+                            ? Number(plan.yearly_price || plan.monthly_price * 12)
+                            : Number(plan.monthly_price);
+                        return (
+                          <button
+                            key={plan.id}
+                            type="button"
+                            onClick={() => setSelectedPlanId(plan.id)}
+                            style={{
+                              textAlign: 'left',
+                              padding: 12,
+                              borderRadius: 10,
+                              border: isSelected
+                                ? '2px solid #0f6b43'
+                                : '1px solid #d5e2da',
+                              background: isSelected ? '#eefaf2' : '#fff',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#15241c' }}>
+                              {plan.name}
+                            </div>
+                            <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f6b43', margin: '4px 0' }}>
+                              {price === 0
+                                ? 'Free'
+                                : `₹${price.toLocaleString('en-IN')}/${billingCycle === 'yearly' ? 'yr' : 'mo'}`}
+                            </div>
+                            <div style={{ fontSize: '0.76rem', color: '#586a5f' }}>
+                              {plan.max_products === null
+                                ? 'Unlimited products'
+                                : `Up to ${plan.max_products} products`}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p style={{ margin: '8px 0 0', fontSize: '0.76rem', color: '#66766c' }}>
+                      Free plan activates immediately. Paid plans stay Pending Payment until verified.
+                    </p>
+                  </div>
                 )}
 
                 <div className="register-review-box">

@@ -117,6 +117,12 @@ class RegisterSerializer(serializers.Serializer):
         default='',
         trim_whitespace=True,
     )
+    plan_id = serializers.IntegerField(required=False, allow_null=True, default=None)
+    billing_cycle = serializers.ChoiceField(
+        choices=[('monthly', 'Monthly'), ('yearly', 'Yearly')],
+        required=False,
+        default='monthly',
+    )
 
     def validate_full_name(self, value):
         cleaned = value.strip()
@@ -292,6 +298,26 @@ class RegisterSerializer(serializers.Serializer):
                 pickup_available=validated_data['pickup_available'],
                 gst_number=validated_data.get('gst_number', ''),
                 is_open=True,
+            )
+
+            from platform_admin.models import SubscriptionPlan
+            from platform_admin.subscriptions import (
+                create_initial_subscription,
+                ensure_default_plans,
+            )
+
+            ensure_default_plans()
+            plan_id = validated_data.get('plan_id')
+            selected_plan = None
+            if plan_id:
+                selected_plan = SubscriptionPlan.objects.filter(
+                    pk=plan_id, is_active=True, is_published=True
+                ).first()
+            create_initial_subscription(
+                shop=shop,
+                owner=user,
+                plan=selected_plan,
+                billing_cycle=validated_data.get('billing_cycle', 'monthly'),
             )
 
         return user, shop

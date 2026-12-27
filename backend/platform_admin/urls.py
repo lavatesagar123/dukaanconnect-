@@ -1,4 +1,12 @@
 from django.urls import path
+from .subscription_views import (
+    AdminShopSubscriptionDetailView,
+    AdminShopSubscriptionListView,
+    OwnerChangeSubscriptionView,
+    OwnerMySubscriptionView,
+    PlatformSettingsView,
+    PublicSubscriptionPlansView,
+)
 from .views import (
     AdminAuditLogListView,
     AdminCategoryDetailView,
@@ -28,6 +36,12 @@ urlpatterns = [
     path('categories/<int:pk>/', AdminCategoryDetailView.as_view(), name='admin-category-detail'),
     path('subscriptions/', AdminSubscriptionListCreateView.as_view(), name='admin-subscriptions'),
     path('subscriptions/<int:pk>/', AdminSubscriptionDetailView.as_view(), name='admin-subscription-detail'),
+    path('subscriptions/public/', PublicSubscriptionPlansView.as_view(), name='public-subscription-plans'),
+    path('platform-settings/', PlatformSettingsView.as_view(), name='admin-platform-settings'),
+    path('my-subscription/', OwnerMySubscriptionView.as_view(), name='owner-my-subscription'),
+    path('my-subscription/change/', OwnerChangeSubscriptionView.as_view(), name='owner-change-subscription'),
+    path('shop-subscriptions/', AdminShopSubscriptionListView.as_view(), name='admin-shop-subscriptions'),
+    path('shop-subscriptions/<int:shop_id>/', AdminShopSubscriptionDetailView.as_view(), name='admin-shop-subscription-detail'),
     path('settings/', AdminSettingsView.as_view(), name='admin-settings'),
     path('settings/change-password/', AdminChangePasswordView.as_view(), name='admin-change-password'),
     path('audit-logs/', AdminAuditLogListView.as_view(), name='admin-audit-logs'),

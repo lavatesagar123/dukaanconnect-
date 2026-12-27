@@ -369,6 +369,14 @@ class PublicCheckoutView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
+        from platform_admin.subscriptions import check_order_limit
+        allowed, limit_message = check_order_limit(shop)
+        if not allowed:
+            return Response(
+                {'detail': limit_message},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         serializer = CheckoutSerializer(data=request.data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

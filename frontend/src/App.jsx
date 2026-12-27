@@ -14,6 +14,7 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import FeatureRequestsPage from './pages/FeatureRequestsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import MyStorePage from './pages/MyStorePage.jsx';
+import MySubscriptionPage from './pages/MySubscriptionPage.jsx';
 import OrdersPage from './pages/OrdersPage.jsx';
 import PaymentsPage from './pages/PaymentsPage.jsx';
 import ProductsPage from './pages/ProductsPage.jsx';
@@ -58,6 +59,7 @@ function App() {
         <Route path="orders" element={<OrdersPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="payments" element={<PaymentsPage />} />
+        <Route path="subscription" element={<MySubscriptionPage />} />
         <Route path="features" element={<FeatureRequestsPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

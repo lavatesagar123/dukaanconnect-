@@ -333,6 +333,8 @@ class AdminSubscriptionListCreateView(APIView):
     permission_classes = [IsSuperAdmin]
 
     def get(self, request):
+        from .subscriptions import ensure_default_plans
+        ensure_default_plans()
         plans = SubscriptionPlan.objects.all()
         return Response(AdminSubscriptionPlanSerializer(plans, many=True).data)
 

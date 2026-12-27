@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { getCurrentOwner, logoutOwner } from '../api/auth';
+import { fetchPublicSubscriptionPlans } from '../api/subscriptions';
 import './DashboardLayout.css';
 
 const CATEGORY_LABELS = {
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { to: '/dashboard/orders', label: 'Orders', icon: 'orders', end: false },
   { to: '/dashboard/products', label: 'Products', icon: 'products', end: false },
   { to: '/dashboard/payments', label: 'Payments', icon: 'payments', end: false },
+  { to: '/dashboard/subscription', label: 'My Subscription', icon: 'subscription', end: false, requiresSubscriptions: true },
   { to: '/dashboard/features', label: 'Feature Requests', icon: 'features', end: false },
   { to: '/dashboard/settings', label: 'Settings', icon: 'settings', end: false },
 ];
@@ -115,6 +117,12 @@ function NavIcon({ name }) {
           <path d="M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.2 1 2h6c0-.8.3-1.5 1-2A7 7 0 0 0 12 2Z" />
         </svg>
       );
+    case 'subscription':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2l3 7h7l-5.5 4.2 2 7L12 16l-6.5 4.2 2-7L2 9h7l3-7Z" />
+        </svg>
+      );
     case 'settings':
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -148,6 +156,7 @@ function getInitials(name) {
 function DashboardLayout() {
   const navigate = useNavigate();
   const [ownerData, setOwnerData] = useState(null);
+  const [subscriptionsEnabled, setSubscriptionsEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
@@ -173,6 +182,9 @@ function DashboardLayout() {
 
   useEffect(() => {
     fetchOwner();
+    fetchPublicSubscriptionPlans()
+      .then((d) => setSubscriptionsEnabled(Boolean(d.subscriptions_enabled)))
+      .catch(() => setSubscriptionsEnabled(false));
   }, [fetchOwner]);
 
   useEffect(() => {
@@ -209,6 +221,10 @@ function DashboardLayout() {
     : '';
   const shopMeta = [categoryLabel, shop?.city || ''].filter(Boolean).join(' • ');
 
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !item.requiresSubscriptions || subscriptionsEnabled
+  );
+
   return (
     <div className="dashboard-layout-shell">
       {/* Desktop & Tablet Sidebar */}
@@ -222,7 +238,7 @@ function DashboardLayout() {
         </div>
 
         <nav className="dashboard-layout-nav">
-          {NAV_ITEMS.map((item) => (
+          {visibleNavItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -403,7 +419,7 @@ function DashboardLayout() {
         className="dashboard-layout-bottom-nav"
         aria-label="Mobile navigation"
       >
-        {NAV_ITEMS.map((item) => (
+        {visibleNavItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

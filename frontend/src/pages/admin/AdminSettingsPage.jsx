@@ -5,6 +5,10 @@ import {
   fetchAdminAuditLogs,
   updateAdminSettings,
 } from '../../api/admin';
+import {
+  fetchPlatformSettings,
+  updatePlatformSettings,
+} from '../../api/subscriptions';
 
 function AdminSettingsPage() {
   const { admin, setAdmin } = useOutletContext();
@@ -19,6 +23,8 @@ function AdminSettingsPage() {
     confirm_password: '',
   });
   const [logs, setLogs] = useState([]);
+  const [subscriptionsEnabled, setSubscriptionsEnabled] = useState(true);
+  const [toggleBusy, setToggleBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [pwMsg, setPwMsg] = useState('');
@@ -26,7 +32,32 @@ function AdminSettingsPage() {
 
   useEffect(() => {
     fetchAdminAuditLogs().then(setLogs).catch(() => {});
+    fetchPlatformSettings()
+      .then((d) => setSubscriptionsEnabled(Boolean(d.subscriptions_enabled)))
+      .catch(() => {});
   }, []);
+
+  async function handleToggleSubscriptions() {
+    setToggleBusy(true);
+    setError('');
+    setMsg('');
+    try {
+      const updated = await updatePlatformSettings({
+        subscriptions_enabled: !subscriptionsEnabled,
+      });
+      setSubscriptionsEnabled(Boolean(updated.subscriptions_enabled));
+      setMsg(
+        updated.subscriptions_enabled
+          ? 'Subscription system ENABLED.'
+          : 'Subscription system DISABLED. Existing records are preserved.'
+      );
+      fetchAdminAuditLogs().then(setLogs).catch(() => {});
+    } catch {
+      setError('Could not update subscription system setting.');
+    } finally {
+      setToggleBusy(false);
+    }
+  }
 
   async function handleSaveProfile(e) {
     e.preventDefault();
@@ -64,6 +95,32 @@ function AdminSettingsPage() {
           <p className="adm-page-sub">Manage Super Admin profile, password, and audit trail.</p>
         </div>
       </div>
+
+      <section className="adm-card">
+        <div className="adm-page-head">
+          <div>
+            <h3 className="adm-card-title" style={{ margin: 0 }}>
+              Enable Subscription System
+            </h3>
+            <p className="adm-page-sub">
+              When disabled, registration skips plan selection, product/order limits are
+              not enforced, and existing subscription records are preserved.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={`adm-btn ${subscriptionsEnabled ? 'adm-btn-primary' : ''}`}
+            disabled={toggleBusy}
+            onClick={handleToggleSubscriptions}
+          >
+            {toggleBusy
+              ? 'Updating...'
+              : subscriptionsEnabled
+              ? 'Enabled (Click to Disable)'
+              : 'Disabled (Click to Enable)'}
+          </button>
+        </div>
+      </section>
 
       <form className="adm-card" onSubmit={handleSaveProfile}>
         <h3 className="adm-card-title">Profile</h3>
