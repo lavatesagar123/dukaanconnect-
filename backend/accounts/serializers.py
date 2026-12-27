@@ -59,6 +59,12 @@ def serialize_shop(shop, request=None):
         'upi_id': shop.upi_id,
         'delivery_available': shop.delivery_available,
         'pickup_available': shop.pickup_available,
+        'delivery_charge': str(shop.delivery_charge),
+        'free_delivery_threshold': (
+            str(shop.free_delivery_threshold)
+            if shop.free_delivery_threshold is not None
+            else None
+        ),
         'gst_number': shop.gst_number,
         'is_open': shop.is_open,
     }
@@ -332,9 +338,14 @@ class ShopSettingsSerializer(serializers.ModelSerializer):
             'upi_qr_code',
             'delivery_available',
             'pickup_available',
+            'delivery_charge',
+            'free_delivery_threshold',
             'gst_number',
             'is_open',
         )
+        extra_kwargs = {
+            'free_delivery_threshold': {'required': False, 'allow_null': True},
+        }
 
     def validate_name(self, value):
         cleaned = value.strip()
@@ -388,6 +399,18 @@ class ShopSettingsSerializer(serializers.ModelSerializer):
 
     def validate_upi_qr_code(self, file):
         return validate_uploaded_image(file)
+
+    def validate_delivery_charge(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError('Delivery charge cannot be negative.')
+        return value
+
+    def validate_free_delivery_threshold(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError(
+                'Free delivery threshold cannot be negative.'
+            )
+        return value
 
     def validate(self, attrs):
         delivery = attrs.get(

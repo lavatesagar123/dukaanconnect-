@@ -43,6 +43,11 @@ function buildWhatsAppOrderUrl(shop, order) {
   lines.push(
     '',
     `Subtotal: ${formatCurrency(order.subtotal_amount || order.total_amount)}`,
+    `Delivery Charge: ${
+      Number(order.delivery_charge || 0) > 0
+        ? formatCurrency(order.delivery_charge)
+        : 'Free'
+    }`,
     `Total: ${formatCurrency(order.total_amount)}`,
     `Payment Method: ${order.payment_method_display || order.payment_method}`,
     `Payment Status: ${order.payment_status_display || 'Pending'}`
@@ -293,6 +298,21 @@ function PublicStorePage() {
   const hasFulfillmentOption = Boolean(
     store.delivery_available || store.pickup_available
   );
+  const cartSubtotal = Number(cart.subtotal_amount || 0);
+  const shopDeliveryCharge = Number(store.delivery_charge || 0);
+  const freeThreshold =
+    store.free_delivery_threshold !== null &&
+    store.free_delivery_threshold !== undefined &&
+    store.free_delivery_threshold !== ''
+      ? Number(store.free_delivery_threshold)
+      : null;
+  const computedDeliveryCharge =
+    fulfillmentType === 'delivery'
+      ? freeThreshold !== null && cartSubtotal >= freeThreshold
+        ? 0
+        : shopDeliveryCharge
+      : 0;
+  const estimatedTotal = cartSubtotal + computedDeliveryCharge;
 
   return (
     <div className="pubstore-page">
@@ -745,9 +765,32 @@ function PublicStorePage() {
                 </div>
 
                 <div className="pubstore-drawer-footer">
+                  <div className="pubstore-summary-row">
+                    <span>Subtotal</span>
+                    <strong>{formatCurrency(cartSubtotal)}</strong>
+                  </div>
+                  <div className="pubstore-summary-row">
+                    <span>
+                      Delivery Charge (
+                      {fulfillmentType === 'delivery' ? 'Delivery' : 'Pickup'})
+                    </span>
+                    <strong>
+                      {computedDeliveryCharge > 0
+                        ? formatCurrency(computedDeliveryCharge)
+                        : 'Free'}
+                    </strong>
+                  </div>
+                  {fulfillmentType === 'delivery' &&
+                    freeThreshold !== null &&
+                    cartSubtotal < freeThreshold && (
+                      <small className="pubstore-field-hint">
+                        Add {formatCurrency(freeThreshold - cartSubtotal)} more
+                        for free delivery.
+                      </small>
+                    )}
                   <div className="pubstore-summary-row pubstore-summary-total">
-                    <span>Total Amount</span>
-                    <strong>{formatCurrency(cart.total_amount)}</strong>
+                    <span>Final Total</span>
+                    <strong>{formatCurrency(estimatedTotal)}</strong>
                   </div>
                   <div className="pubstore-checkout-btns">
                     <button

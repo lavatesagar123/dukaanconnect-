@@ -198,6 +198,22 @@ function OrdersPage() {
                 <p className="orders-empty-text">No line items recorded.</p>
               )}
               <div className="orders-total-row">
+                <span>Subtotal</span>
+                <strong>
+                  {formatCurrency(
+                    selectedOrder.subtotal_amount || selectedOrder.total_amount
+                  )}
+                </strong>
+              </div>
+              <div className="orders-total-row">
+                <span>Delivery Charge</span>
+                <strong>
+                  {Number(selectedOrder.delivery_charge || 0) > 0
+                    ? formatCurrency(selectedOrder.delivery_charge)
+                    : 'Free'}
+                </strong>
+              </div>
+              <div className="orders-total-row">
                 <span>Total Amount</span>
                 <strong>{formatCurrency(selectedOrder.total_amount)}</strong>
               </div>

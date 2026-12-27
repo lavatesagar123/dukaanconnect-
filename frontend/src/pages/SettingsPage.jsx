@@ -30,6 +30,8 @@ function SettingsPage() {
     gst_number: '',
     delivery_available: false,
     pickup_available: true,
+    delivery_charge: '0',
+    free_delivery_threshold: '',
     is_open: true,
   });
 
@@ -70,6 +72,15 @@ function SettingsPage() {
           gst_number: shop.gst_number || '',
           delivery_available: Boolean(shop.delivery_available),
           pickup_available: Boolean(shop.pickup_available),
+          delivery_charge:
+            shop.delivery_charge !== undefined && shop.delivery_charge !== null
+              ? String(shop.delivery_charge)
+              : '0',
+          free_delivery_threshold:
+            shop.free_delivery_threshold !== undefined &&
+            shop.free_delivery_threshold !== null
+              ? String(shop.free_delivery_threshold)
+              : '',
           is_open: Boolean(shop.is_open),
         });
         setLogoPreview(shop.logo_url || '');
@@ -92,6 +103,20 @@ function SettingsPage() {
       setError('Enable at least Delivery or Pickup.');
       return;
     }
+    if (
+      form.delivery_charge !== '' &&
+      Number(form.delivery_charge) < 0
+    ) {
+      setError('Delivery charge cannot be negative.');
+      return;
+    }
+    if (
+      form.free_delivery_threshold !== '' &&
+      Number(form.free_delivery_threshold) < 0
+    ) {
+      setError('Free delivery threshold cannot be negative.');
+      return;
+    }
 
     const payload = new FormData();
     payload.append('name', form.name.trim());
@@ -104,6 +129,14 @@ function SettingsPage() {
     payload.append('gst_number', form.gst_number.trim().toUpperCase());
     payload.append('delivery_available', String(form.delivery_available));
     payload.append('pickup_available', String(form.pickup_available));
+    payload.append(
+      'delivery_charge',
+      form.delivery_charge === '' ? '0' : form.delivery_charge
+    );
+    payload.append(
+      'free_delivery_threshold',
+      form.free_delivery_threshold === '' ? '' : form.free_delivery_threshold
+    );
     payload.append('is_open', String(form.is_open));
     if (logoFile) {
       payload.append('logo', logoFile);
@@ -405,6 +438,46 @@ function SettingsPage() {
                 <span>Pickup Available</span>
               </label>
             </div>
+
+            {form.delivery_available && (
+              <div className="settings-grid-2">
+                <label className="settings-field">
+                  <span>Fixed Delivery Charge (₹)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className="settings-input"
+                    value={form.delivery_charge}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        delivery_charge: e.target.value,
+                      }))
+                    }
+                    placeholder="e.g. 40"
+                  />
+                </label>
+
+                <label className="settings-field">
+                  <span>Free Delivery Above (₹, optional)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    className="settings-input"
+                    value={form.free_delivery_threshold}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        free_delivery_threshold: e.target.value,
+                      }))
+                    }
+                    placeholder="Leave blank for no free delivery"
+                  />
+                </label>
+              </div>
+            )}
 
             <div className="settings-actions">
               <button

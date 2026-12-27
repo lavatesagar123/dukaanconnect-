@@ -38,6 +38,10 @@ class Shop(models.Model):
     upi_id = models.CharField(max_length=100, blank=True)
     delivery_available = models.BooleanField(default=False)
     pickup_available = models.BooleanField(default=True)
+    delivery_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    free_delivery_threshold = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
     gst_number = models.CharField(max_length=15, blank=True)
     is_open = models.BooleanField(default=True)
     is_published = models.BooleanField(default=True)

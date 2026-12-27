@@ -30,6 +30,8 @@ class MyStoreSerializer(serializers.ModelSerializer):
             'shop_mobile_number',
             'delivery_available',
             'pickup_available',
+            'delivery_charge',
+            'free_delivery_threshold',
             'is_open',
             'is_published',
             'updated_at',
@@ -117,6 +119,8 @@ class PublicStoreSerializer(serializers.ModelSerializer):
             'whatsapp_number',
             'delivery_available',
             'pickup_available',
+            'delivery_charge',
+            'free_delivery_threshold',
             'is_open',
             'is_published',
         )

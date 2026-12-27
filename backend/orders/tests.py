@@ -223,3 +223,80 @@ class PublicCartCheckoutTests(TestCase):
         )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data['item_count'], 0)
+
+    def test_delivery_charge_threshold_and_pickup_zero(self):
+        self.shop1.delivery_charge = Decimal('40.00')
+        self.shop1.free_delivery_threshold = Decimal('200.00')
+        self.shop1.save()
+
+        # 1. Home delivery below threshold (subtotal 120 < 200) -> charge 40, total 160
+        # Even if client tries to tamper with delivery_charge/total_amount
+        self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/cart/items/',
+            {'cart_token': self.token, 'product_id': self.product1.id, 'quantity': 2},
+            format='json',
+        )
+        res = self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/checkout/',
+            {
+                'cart_token': self.token,
+                'customer_name': 'Rahul',
+                'customer_phone': '9876543210',
+                'fulfillment_type': 'delivery',
+                'customer_address': '12 MG Road, Pune',
+                'payment_method': 'cash',
+                'delivery_charge': '0.00',
+                'total_amount': '1.00',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(Decimal(str(res.data['order']['subtotal_amount'])), Decimal('120.00'))
+        self.assertEqual(Decimal(str(res.data['order']['delivery_charge'])), Decimal('40.00'))
+        self.assertEqual(Decimal(str(res.data['order']['total_amount'])), Decimal('160.00'))
+
+        # 2. Store pickup -> always 0 delivery charge
+        self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/cart/items/',
+            {'cart_token': self.token, 'product_id': self.product1.id, 'quantity': 1},
+            format='json',
+        )
+        res = self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/checkout/',
+            {
+                'cart_token': self.token,
+                'customer_name': 'Rahul',
+                'customer_phone': '9876543210',
+                'fulfillment_type': 'pickup',
+                'payment_method': 'cash',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(Decimal(str(res.data['order']['delivery_charge'])), Decimal('0.00'))
+        self.assertEqual(Decimal(str(res.data['order']['total_amount'])), Decimal('60.00'))
+
+        # 3. Home delivery at/above threshold (subtotal 240 >= 200) -> free delivery
+        self.product1.stock = 10
+        self.product1.save()
+        self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/cart/items/',
+            {'cart_token': self.token, 'product_id': self.product1.id, 'quantity': 4},
+            format='json',
+        )
+        res = self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/checkout/',
+            {
+                'cart_token': self.token,
+                'customer_name': 'Sneha',
+                'customer_phone': '9876543210',
+                'fulfillment_type': 'delivery',
+                'customer_address': '45 FC Road, Pune',
+                'payment_method': 'upi',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(Decimal(str(res.data['order']['subtotal_amount'])), Decimal('240.00'))
+        self.assertEqual(Decimal(str(res.data['order']['delivery_charge'])), Decimal('0.00'))
+        self.assertEqual(Decimal(str(res.data['order']['total_amount'])), Decimal('240.00'))

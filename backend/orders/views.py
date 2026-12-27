@@ -451,6 +451,17 @@ class PublicCheckoutView(APIView):
                 subtotal += line_total
                 line_items_data.append((product, ci.quantity, unit_price, line_total))
 
+            delivery_charge = Decimal('0.00')
+            if fulfillment_type == 'delivery':
+                threshold = shop.free_delivery_threshold
+                if threshold is not None and subtotal >= threshold:
+                    delivery_charge = Decimal('0.00')
+                else:
+                    delivery_charge = (shop.delivery_charge or Decimal('0.00')).quantize(
+                        Decimal('0.01')
+                    )
+            total_amount = (subtotal + delivery_charge).quantize(Decimal('0.01'))
+
             order = Order.objects.create(
                 shop=shop,
                 customer_name=data['customer_name'],
@@ -458,7 +469,8 @@ class PublicCheckoutView(APIView):
                 customer_address=data['customer_address'],
                 fulfillment_type=fulfillment_type,
                 subtotal_amount=subtotal,
-                total_amount=subtotal,
+                delivery_charge=delivery_charge,
+                total_amount=total_amount,
                 payment_method=data['payment_method'],
                 payment_status='pending',
                 order_status='new',
