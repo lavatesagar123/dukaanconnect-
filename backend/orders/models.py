@@ -21,6 +21,11 @@ class Order(models.Model):
         ('upi', 'UPI'),
     ]
 
+    FULFILLMENT_TYPE_CHOICES = [
+        ('delivery', 'Delivery'),
+        ('pickup', 'Pickup'),
+    ]
+
     shop = models.ForeignKey(
         Shop,
         on_delete=models.CASCADE,
@@ -29,6 +34,13 @@ class Order(models.Model):
     order_code = models.CharField(max_length=24, unique=True, blank=True)
     customer_name = models.CharField(max_length=120)
     customer_phone = models.CharField(max_length=20, blank=True)
+    customer_address = models.TextField(blank=True)
+    fulfillment_type = models.CharField(
+        max_length=20,
+        choices=FULFILLMENT_TYPE_CHOICES,
+        default='pickup',
+    )
+    subtotal_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     payment_method = models.CharField(
         max_length=20,
@@ -83,3 +95,43 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f'{self.product_name} x {self.quantity}'
+
+
+class Cart(models.Model):
+    shop = models.ForeignKey(
+        Shop,
+        on_delete=models.CASCADE,
+        related_name='carts',
+    )
+    cart_token = models.CharField(max_length=64, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('shop', 'cart_token')
+
+    def __str__(self):
+        return f'Cart {self.cart_token} ({self.shop.slug})'
+
+
+class CartItem(models.Model):
+    cart = models.ForeignKey(
+        Cart,
+        on_delete=models.CASCADE,
+        related_name='items',
+    )
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name='cart_items',
+    )
+    quantity = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('cart', 'product')
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f'{self.product.name} x {self.quantity}'

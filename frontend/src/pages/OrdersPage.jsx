@@ -245,6 +245,15 @@ function OrdersPage() {
               </label>
             </div>
 
+            {selectedOrder.fulfillment_type_display && (
+              <p className="orders-notes">
+                <strong>Order Type:</strong> {selectedOrder.fulfillment_type_display}
+                {selectedOrder.customer_address
+                  ? ` — ${selectedOrder.customer_address}`
+                  : ''}
+              </p>
+            )}
+
             {selectedOrder.notes && (
               <p className="orders-notes">
                 <strong>Notes:</strong> {selectedOrder.notes}

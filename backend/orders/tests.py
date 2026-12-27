@@ -1,3 +1,211 @@
+from decimal import Decimal
+from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.test import APIClient
 
-# Create your tests here.
+from orders.models import Order
+from products.models import Product
+from shops.models import Shop
+
+User = get_user_model()
+
+
+class PublicCartCheckoutTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.owner1 = User.objects.create_user(
+            username='owner1',
+            email='owner1@example.com',
+            password='TestPassword123!',
+        )
+        self.owner2 = User.objects.create_user(
+            username='owner2',
+            email='owner2@example.com',
+            password='TestPassword123!',
+        )
+        self.shop1 = Shop.objects.create(
+            owner=self.owner1,
+            name='Fresh Kirana',
+            slug='fresh-kirana',
+            whatsapp_number='919876543210',
+            address='Main Road, Pune',
+            delivery_available=True,
+            pickup_available=True,
+            is_published=True,
+        )
+        self.shop2 = Shop.objects.create(
+            owner=self.owner2,
+            name='Hidden Store',
+            slug='hidden-store',
+            whatsapp_number='919876543211',
+            address='Station Road, Mumbai',
+            delivery_available=False,
+            pickup_available=True,
+            is_published=False,
+        )
+        self.product1 = Product.objects.create(
+            shop=self.shop1,
+            name='Rice 1kg',
+            price=Decimal('60.00'),
+            stock=5,
+            unit='kg',
+            is_active=True,
+        )
+        self.inactive_product = Product.objects.create(
+            shop=self.shop1,
+            name='Old Sugar',
+            price=Decimal('45.00'),
+            stock=10,
+            unit='kg',
+            is_active=False,
+        )
+        self.other_shop_product = Product.objects.create(
+            shop=self.shop2,
+            name='Other Shop Oil',
+            price=Decimal('150.00'),
+            stock=10,
+            unit='ltr',
+            is_active=True,
+        )
+        self.token = 'test_cart_token_123456'
+
+    def test_unpublished_shop_rejected(self):
+        res = self.client.get(
+            f'/api/orders/public/{self.shop2.slug}/cart/',
+            {'cart_token': self.token},
+        )
+        self.assertEqual(res.status_code, 404)
+
+    def test_add_update_remove_and_checkout_flow(self):
+        # Add inactive product -> 404
+        res = self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/cart/items/',
+            {
+                'cart_token': self.token,
+                'product_id': self.inactive_product.id,
+                'quantity': 1,
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 404)
+
+        # Add product belonging to another shop -> 404
+        res = self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/cart/items/',
+            {
+                'cart_token': self.token,
+                'product_id': self.other_shop_product.id,
+                'quantity': 1,
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 404)
+
+        # Add valid product
+        res = self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/cart/items/',
+            {
+                'cart_token': self.token,
+                'product_id': self.product1.id,
+                'quantity': 2,
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['item_count'], 2)
+        self.assertEqual(Decimal(str(res.data['total_amount'])), Decimal('120.00'))
+        item_id = res.data['items'][0]['id']
+
+        # Exceed stock -> 400
+        res = self.client.patch(
+            f'/api/orders/public/{self.shop1.slug}/cart/items/{item_id}/',
+            {'cart_token': self.token, 'quantity': 99},
+            format='json',
+        )
+        self.assertEqual(res.status_code, 400)
+
+        # Update quantity to 3
+        res = self.client.patch(
+            f'/api/orders/public/{self.shop1.slug}/cart/items/{item_id}/',
+            {'cart_token': self.token, 'quantity': 3},
+            format='json',
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(Decimal(str(res.data['subtotal_amount'])), Decimal('180.00'))
+
+        # Delivery without address -> 400
+        res = self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/checkout/',
+            {
+                'cart_token': self.token,
+                'customer_name': 'Amit',
+                'customer_phone': '9876543210',
+                'fulfillment_type': 'delivery',
+                'customer_address': '',
+                'payment_method': 'upi',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 400)
+
+        # Valid checkout (must stay payment_status='pending')
+        res = self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/checkout/',
+            {
+                'cart_token': self.token,
+                'customer_name': 'Amit Sharma',
+                'customer_phone': '9876543210',
+                'fulfillment_type': 'delivery',
+                'customer_address': 'Flat 101, Green Park, Pune',
+                'payment_method': 'upi',
+                'notes': 'Call on arrival',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        order_data = res.data['order']
+        self.assertEqual(order_data['payment_status'], 'pending')
+        self.assertEqual(order_data['order_status'], 'new')
+        self.assertEqual(order_data['fulfillment_type'], 'delivery')
+        self.assertEqual(Decimal(str(order_data['total_amount'])), Decimal('180.00'))
+        self.assertEqual(
+            res.data['shop']['whatsapp_number'], self.shop1.whatsapp_number
+        )
+
+        # Stock decremented
+        self.product1.refresh_from_db()
+        self.assertEqual(self.product1.stock, 2)
+
+        # Cart cleared
+        cart_res = self.client.get(
+            f'/api/orders/public/{self.shop1.slug}/cart/',
+            {'cart_token': self.token},
+        )
+        self.assertEqual(cart_res.status_code, 200)
+        self.assertEqual(cart_res.data['item_count'], 0)
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_cart_isolated_by_shop(self):
+        shop3 = Shop.objects.create(
+            owner=self.owner2,
+            name='Second Kirana',
+            slug='second-kirana',
+            whatsapp_number='919876543212',
+            address='Market Road, Pune',
+            is_published=True,
+        )
+        self.client.post(
+            f'/api/orders/public/{self.shop1.slug}/cart/items/',
+            {
+                'cart_token': self.token,
+                'product_id': self.product1.id,
+                'quantity': 1,
+            },
+            format='json',
+        )
+        res = self.client.get(
+            f'/api/orders/public/{shop3.slug}/cart/',
+            {'cart_token': self.token},
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['item_count'], 0)
