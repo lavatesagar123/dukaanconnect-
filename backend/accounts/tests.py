@@ -7,6 +7,7 @@ from django.test import override_settings
 from PIL import Image
 from rest_framework.test import APITestCase
 
+from orders.models import Order
 from shops.models import Shop
 from .models import OwnerProfile
 
@@ -314,3 +315,69 @@ class AuthApiTests(APITestCase):
             format='json',
         )
         self.assertEqual(login2.status_code, 200)
+
+    def test_dashboard_summary_real_data_and_shop_isolation(self):
+        other_user = User.objects.create_user(
+            username='other_owner',
+            email='other@example.com',
+            password=make_password(),
+        )
+        other_shop = Shop.objects.create(
+            owner=other_user,
+            name='Other Shop',
+            slug='other-shop',
+            whatsapp_number='919000000099',
+            address='Other Street',
+            is_open=True,
+        )
+
+        # Own shop: 1 paid order, 1 pending verification UPI order, 1 cancelled order
+        Order.objects.create(
+            shop=self.shop,
+            customer_name='Asha',
+            total_amount=300,
+            payment_method='upi',
+            payment_status='paid',
+            order_status='completed',
+        )
+        Order.objects.create(
+            shop=self.shop,
+            customer_name='Vikram',
+            total_amount=200,
+            payment_method='upi',
+            payment_status='pending_verification',
+            order_status='new',
+        )
+        Order.objects.create(
+            shop=self.shop,
+            customer_name='Cancelled Buyer',
+            total_amount=999,
+            payment_method='cash',
+            payment_status='pending',
+            order_status='cancelled',
+        )
+        # Other shop order must NOT appear in self.shop dashboard
+        Order.objects.create(
+            shop=other_shop,
+            customer_name='Stranger',
+            total_amount=5000,
+            payment_method='cash',
+            payment_status='paid',
+            order_status='completed',
+        )
+
+        self.client.force_authenticate(user=self.user)
+        resp = self.client.get('/api/auth/dashboard/')
+        self.assertEqual(resp.status_code, 200)
+        stats = resp.data['stats']
+        self.assertEqual(stats['today_orders'], 2)
+        self.assertEqual(stats['today_sales'], 300.0)
+        self.assertEqual(stats['pending_payments'], 200.0)
+        self.assertEqual(stats['pending_orders_count'], 1)
+        self.assertEqual(stats['week_total_sales'], 300.0)
+        self.assertEqual(len(resp.data['sales_overview']), 7)
+        self.assertEqual(resp.data['sales_overview'][-1]['amount'], 300.0)
+        self.assertEqual(len(resp.data['recent_orders']), 3)
+        self.assertNotIn(
+            'Stranger', [o['customer_name'] for o in resp.data['recent_orders']]
+        )

@@ -180,6 +180,83 @@
   text-align: center;
 }
 
+.dashboard-home-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background-color: #fef3f2;
+  border: 1px solid #fecdca;
+  color: #b42318;
+  font-size: 0.9rem;
+}
+
+.dashboard-home-retry-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #fecdca;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #b42318;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dashboard-home-order-row td {
+  padding: 11px 8px;
+  font-size: 0.9rem;
+  border-bottom: 1px solid #f0f5f2;
+  vertical-align: middle;
+}
+
+.dashboard-home-order-customer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dashboard-home-order-customer span {
+  font-size: 0.76rem;
+  color: #66766c;
+}
+
+.dashboard-home-status {
+  display: inline-flex;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dashboard-home-status-new {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+}
+
+.dashboard-home-status-accepted {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.dashboard-home-status-completed {
+  background-color: #e6f7ec;
+  color: #0f6b43;
+}
+
+.dashboard-home-status-cancelled {
+  background-color: #fef3f2;
+  color: #b42318;
+}
+
+.dashboard-home-bar-filled {
+  background-color: #0f6b43;
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .dashboard-home-lower {

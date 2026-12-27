@@ -1,4 +1,9 @@
+from datetime import datetime, time, timedelta
+from decimal import Decimal
+
 from django.contrib.auth import get_user_model
+from django.db.models import Sum
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -6,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from orders.models import Order
 from shops.models import Shop
 from .models import OwnerProfile
 from .serializers import (
@@ -123,30 +129,119 @@ class DashboardSummaryView(APIView):
         user = request.user
         shop = user.shops.first()
         user_data = serialize_user(user)
+
+        today = timezone.localdate()
+        current_tz = timezone.get_current_timezone()
+
+        def day_bounds(target_date):
+            start = timezone.make_aware(
+                datetime.combine(target_date, time.min), current_tz
+            )
+            end = start + timedelta(days=1)
+            return start, end
+
+        if not shop:
+            sales_overview = [
+                {
+                    'date': (today - timedelta(days=offset)).isoformat(),
+                    'day': (today - timedelta(days=offset)).strftime('%a'),
+                    'amount': 0,
+                }
+                for offset in range(6, -1, -1)
+            ]
+            return Response(
+                {
+                    'user': user_data,
+                    'shop': None,
+                    'stats': {
+                        'today_orders': 0,
+                        'today_sales': 0,
+                        'pending_payments': 0,
+                        'pending_orders_count': 0,
+                        'week_total_sales': 0,
+                    },
+                    'recent_orders': [],
+                    'sales_overview': sales_overview,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        active_orders = Order.objects.filter(shop=shop).exclude(
+            order_status='cancelled'
+        )
+
+        today_start, today_end = day_bounds(today)
+        today_active_orders = active_orders.filter(
+            created_at__gte=today_start, created_at__lt=today_end
+        )
+        today_orders_count = today_active_orders.count()
+        today_sales = (
+            today_active_orders.filter(payment_status='paid').aggregate(
+                total=Sum('total_amount')
+            )['total']
+            or Decimal('0.00')
+        )
+
+        pending_qs = active_orders.filter(
+            payment_status__in=('pending', 'pending_verification')
+        )
+        pending_payments = (
+            pending_qs.aggregate(total=Sum('total_amount'))['total']
+            or Decimal('0.00')
+        )
+        pending_orders_count = pending_qs.count()
+
+        recent_qs = Order.objects.filter(shop=shop).order_by('-created_at')[:5]
+        recent_orders = [
+            {
+                'id': order.id,
+                'order_code': order.order_code,
+                'customer_name': order.customer_name,
+                'total_amount': float(order.total_amount),
+                'order_status': order.order_status,
+                'order_status_display': order.get_order_status_display(),
+                'payment_status': order.payment_status,
+                'payment_status_display': order.get_payment_status_display(),
+                'created_at': order.created_at,
+            }
+            for order in recent_qs
+        ]
+
+        sales_overview = []
+        week_total_sales = Decimal('0.00')
+        for offset in range(6, -1, -1):
+            target_date = today - timedelta(days=offset)
+            start, end = day_bounds(target_date)
+            day_total = (
+                active_orders.filter(
+                    payment_status='paid',
+                    created_at__gte=start,
+                    created_at__lt=end,
+                ).aggregate(total=Sum('total_amount'))['total']
+                or Decimal('0.00')
+            )
+            week_total_sales += day_total
+            sales_overview.append(
+                {
+                    'date': target_date.isoformat(),
+                    'day': target_date.strftime('%a'),
+                    'amount': float(day_total),
+                }
+            )
+
         return Response(
             {
                 'user': user_data,
                 'shop': serialize_shop(shop, request=request),
                 'stats': {
-                    'today_orders': 0,
-                    'today_orders_change': 0,
-                    'today_sales': 0,
-                    'today_sales_change': 0,
-                    'pending_payments': 0,
-                    'pending_orders_count': 0,
-                    'week_total_sales': 0,
-                    'week_sales_change': 0,
+                    'today_orders': today_orders_count,
+                    'today_sales': float(today_sales),
+                    'pending_payments': float(pending_payments),
+                    'pending_orders_count': pending_orders_count,
+                    'week_total_sales': float(week_total_sales),
                 },
-                'recent_orders': [],
-                'sales_overview': [
-                    {'day': 'Mon', 'amount': 0},
-                    {'day': 'Tue', 'amount': 0},
-                    {'day': 'Wed', 'amount': 0},
-                    {'day': 'Thu', 'amount': 0},
-                    {'day': 'Fri', 'amount': 0},
-                    {'day': 'Sat', 'amount': 0},
-                    {'day': 'Sun', 'amount': 0},
-                ],
+                'recent_orders': recent_orders,
+                'sales_overview': sales_overview,
             },
             status=status.HTTP_200_OK,
         )

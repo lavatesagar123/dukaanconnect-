@@ -1,10 +1,82 @@
+import { useCallback, useEffect, useState } from 'react';
+import { fetchDashboardSummary } from '../api/dashboard';
 import './DashboardPage.css';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const REFRESH_INTERVAL_MS = 30000;
+
+function formatCurrency(val) {
+  return `₹${Number(val || 0).toLocaleString('en-IN')}`;
+}
 
 function DashboardPage() {
+  const [summary, setSummary] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadDashboard = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setIsLoading(true);
+    }
+    setError('');
+    try {
+      const data = await fetchDashboardSummary();
+      setSummary(data);
+    } catch {
+      setError('Could not load dashboard data. Please check the server and try again.');
+    } finally {
+      if (!silent) {
+        setIsLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
+
+    const intervalId = window.setInterval(() => {
+      loadDashboard({ silent: true });
+    }, REFRESH_INTERVAL_MS);
+
+    function handleRefreshOnReturn() {
+      if (document.visibilityState === 'visible') {
+        loadDashboard({ silent: true });
+      }
+    }
+
+    window.addEventListener('focus', handleRefreshOnReturn);
+    document.addEventListener('visibilitychange', handleRefreshOnReturn);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleRefreshOnReturn);
+      document.removeEventListener('visibilitychange', handleRefreshOnReturn);
+    };
+  }, [loadDashboard]);
+
+  const stats = summary?.stats || null;
+  const recentOrders = summary?.recent_orders || [];
+  const salesOverview = summary?.sales_overview || [];
+  const maxSale = salesOverview.reduce(
+    (max, item) => Math.max(max, Number(item.amount || 0)),
+    0
+  );
+  const hasAnySales = maxSale > 0;
+
   return (
     <div className="dashboard-home-page">
+      {error && (
+        <div className="dashboard-home-alert" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="dashboard-home-retry-btn"
+            onClick={() => loadDashboard()}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Three compact summary cards */}
       <section className="dashboard-home-stats" aria-label="Summary cards">
         <article className="dashboard-home-stat-card">
@@ -17,7 +89,9 @@ function DashboardPage() {
           </div>
           <div>
             <p className="dashboard-home-stat-label">Today&apos;s Orders</p>
-            <p className="dashboard-home-stat-value">0</p>
+            <p className="dashboard-home-stat-value">
+              {isLoading && !stats ? '...' : stats?.today_orders ?? 0}
+            </p>
             <p className="dashboard-home-stat-sub">Orders received today</p>
           </div>
         </article>
@@ -28,8 +102,10 @@ function DashboardPage() {
           </div>
           <div>
             <p className="dashboard-home-stat-label">Today&apos;s Sales</p>
-            <p className="dashboard-home-stat-value">₹0</p>
-            <p className="dashboard-home-stat-sub">Sales completed today</p>
+            <p className="dashboard-home-stat-value">
+              {isLoading && !stats ? '...' : formatCurrency(stats?.today_sales)}
+            </p>
+            <p className="dashboard-home-stat-sub">Paid sales completed today</p>
           </div>
         </article>
 
@@ -45,8 +121,18 @@ function DashboardPage() {
           </div>
           <div>
             <p className="dashboard-home-stat-label">Pending Payments</p>
-            <p className="dashboard-home-stat-value">₹0</p>
-            <p className="dashboard-home-stat-sub">Amount yet to collect</p>
+            <p className="dashboard-home-stat-value">
+              {isLoading && !stats
+                ? '...'
+                : formatCurrency(stats?.pending_payments)}
+            </p>
+            <p className="dashboard-home-stat-sub">
+              {stats?.pending_orders_count
+                ? `${stats.pending_orders_count} order${
+                    stats.pending_orders_count === 1 ? '' : 's'
+                  } awaiting payment`
+                : 'Amount yet to collect'}
+            </p>
           </div>
         </article>
       </section>
@@ -68,11 +154,38 @@ function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td colSpan={3} className="dashboard-home-empty-cell">
-                    No orders yet. New customer orders will appear here.
-                  </td>
-                </tr>
+                {isLoading && !summary ? (
+                  <tr>
+                    <td colSpan={3} className="dashboard-home-empty-cell">
+                      Loading recent orders...
+                    </td>
+                  </tr>
+                ) : recentOrders.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="dashboard-home-empty-cell">
+                      No orders yet. New customer orders will appear here.
+                    </td>
+                  </tr>
+                ) : (
+                  recentOrders.map((order) => (
+                    <tr key={order.id} className="dashboard-home-order-row">
+                      <td>
+                        <div className="dashboard-home-order-customer">
+                          <strong>{order.customer_name}</strong>
+                          <span>{order.order_code}</span>
+                        </div>
+                      </td>
+                      <td>{formatCurrency(order.total_amount)}</td>
+                      <td>
+                        <span
+                          className={`dashboard-home-status dashboard-home-status-${order.order_status}`}
+                        >
+                          {order.order_status_display}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -81,27 +194,58 @@ function DashboardPage() {
         <article className="dashboard-home-card">
           <div className="dashboard-home-card-header">
             <h2 className="dashboard-home-card-title">Sales Overview</h2>
-            <p className="dashboard-home-card-subtitle">Last 7 days</p>
+            <p className="dashboard-home-card-subtitle">
+              Last 7 days
+              {stats && hasAnySales
+                ? ` • ${formatCurrency(stats.week_total_sales)}`
+                : ''}
+            </p>
           </div>
 
           <div
             className="dashboard-home-bars"
             role="img"
-            aria-label="Sales bar chart for Monday through Sunday with no sales yet"
+            aria-label="Sales bar chart for the last 7 days"
           >
-            {DAYS.map((day) => (
-              <div key={day} className="dashboard-home-bar-col">
-                <div className="dashboard-home-bar-track">
-                  <div className="dashboard-home-bar" />
+            {(salesOverview.length > 0
+              ? salesOverview
+              : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => ({
+                  date: d,
+                  day: d,
+                  amount: 0,
+                }))
+            ).map((item) => {
+              const amount = Number(item.amount || 0);
+              const heightPct = hasAnySales && amount > 0
+                ? Math.max(8, Math.round((amount / maxSale) * 100))
+                : 0;
+              return (
+                <div
+                  key={item.date || item.day}
+                  className="dashboard-home-bar-col"
+                  title={`${item.day}: ${formatCurrency(amount)}`}
+                >
+                  <div className="dashboard-home-bar-track">
+                    <div
+                      className={`dashboard-home-bar${
+                        amount > 0 ? ' dashboard-home-bar-filled' : ''
+                      }`}
+                      style={
+                        amount > 0 ? { height: `${heightPct}%` } : undefined
+                      }
+                    />
+                  </div>
+                  <span className="dashboard-home-bar-day">{item.day}</span>
                 </div>
-                <span className="dashboard-home-bar-day">{day}</span>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          <p className="dashboard-home-chart-empty">
-            Sales chart will update after your first completed orders.
-          </p>
+          {!isLoading && !hasAnySales && (
+            <p className="dashboard-home-chart-empty">
+              Sales chart will update after your first paid orders.
+            </p>
+          )}
         </article>
       </section>
     </div>
