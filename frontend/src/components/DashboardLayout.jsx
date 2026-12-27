@@ -21,6 +21,7 @@ const NAV_ITEMS = [
   { to: '/dashboard/orders', label: 'Orders', icon: 'orders', end: false },
   { to: '/dashboard/products', label: 'Products', icon: 'products', end: false },
   { to: '/dashboard/payments', label: 'Payments', icon: 'payments', end: false },
+  { to: '/dashboard/features', label: 'Feature Requests', icon: 'features', end: false },
   { to: '/dashboard/settings', label: 'Settings', icon: 'settings', end: false },
 ];
 
@@ -104,6 +105,14 @@ function NavIcon({ name }) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="3" y="6" width="18" height="12" rx="2.5" />
           <path d="M3 10.5h18" />
+        </svg>
+      );
+    case 'features':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 18h6" />
+          <path d="M10 22h4" />
+          <path d="M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.2 1 2h6c0-.8.3-1.5 1-2A7 7 0 0 0 12 2Z" />
         </svg>
       );
     case 'settings':

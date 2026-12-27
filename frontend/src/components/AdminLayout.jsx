@@ -9,6 +9,7 @@ const ADMIN_NAV = [
   { to: '/admin/owners', label: 'Owners', end: false },
   { to: '/admin/categories', label: 'Categories', end: false },
   { to: '/admin/subscriptions', label: 'Plans', end: false },
+  { to: '/admin/features', label: 'Feature Requests', end: false },
   { to: '/admin/settings', label: 'Settings', end: false },
 ];
 

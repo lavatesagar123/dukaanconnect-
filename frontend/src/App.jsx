@@ -5,11 +5,13 @@ import DashboardLayout from './components/DashboardLayout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage.jsx';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage.jsx';
+import AdminFeatureRequestsPage from './pages/admin/AdminFeatureRequestsPage.jsx';
 import AdminOwnersPage from './pages/admin/AdminOwnersPage.jsx';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage.jsx';
 import AdminShopsPage from './pages/admin/AdminShopsPage.jsx';
 import AdminSubscriptionsPage from './pages/admin/AdminSubscriptionsPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import FeatureRequestsPage from './pages/FeatureRequestsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import MyStorePage from './pages/MyStorePage.jsx';
 import OrdersPage from './pages/OrdersPage.jsx';
@@ -40,6 +42,7 @@ function App() {
         <Route path="owners" element={<AdminOwnersPage />} />
         <Route path="categories" element={<AdminCategoriesPage />} />
         <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
+        <Route path="features" element={<AdminFeatureRequestsPage />} />
         <Route path="settings" element={<AdminSettingsPage />} />
       </Route>
       <Route
@@ -55,6 +58,7 @@ function App() {
         <Route path="orders" element={<OrdersPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="payments" element={<PaymentsPage />} />
+        <Route path="features" element={<FeatureRequestsPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/login" replace />} />
