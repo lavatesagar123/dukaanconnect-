@@ -42,9 +42,20 @@ class Shop(models.Model):
     free_delivery_threshold = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True
     )
+    APPROVAL_STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('suspended', 'Suspended'),
+    ]
+
     gst_number = models.CharField(max_length=15, blank=True)
     is_open = models.BooleanField(default=True)
     is_published = models.BooleanField(default=True)
+    approval_status = models.CharField(
+        max_length=20,
+        choices=APPROVAL_STATUS_CHOICES,
+        default='approved',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

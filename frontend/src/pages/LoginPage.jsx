@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAccessToken, loginOwner } from '../api/auth';
+import { getAccessToken, getUserRole, loginOwner } from '../api/auth';
 import './LoginPage.css';
 
 const COMING_SOON_MESSAGE =
@@ -338,7 +338,8 @@ function LoginPage() {
 
   useEffect(() => {
     if (getAccessToken()) {
-      navigate('/dashboard', { replace: true });
+      const target = getUserRole() === 'SUPER_ADMIN' ? '/admin' : '/dashboard';
+      navigate(target, { replace: true });
     }
   }, [navigate]);
 
@@ -398,8 +399,11 @@ function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      await loginOwner(identifier.trim(), password, rememberMe);
-      navigate('/dashboard', { replace: true });
+      const data = await loginOwner(identifier.trim(), password, rememberMe);
+      const role = data?.user?.role;
+      navigate(role === 'SUPER_ADMIN' ? '/admin' : '/dashboard', {
+        replace: true,
+      });
     } catch (error) {
       if (error.response && error.response.status === 401) {
         setFormError('Invalid email/mobile number or password.');

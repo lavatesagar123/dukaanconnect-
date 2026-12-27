@@ -64,6 +64,12 @@ class PublicStoreView(APIView):
             and shop.owner_id == request.user.id
         )
 
+        if shop.approval_status == 'suspended' and not is_owner_preview:
+            return Response(
+                {'detail': 'This store is currently suspended.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
         if not shop.is_published and not is_owner_preview:
             return Response(
                 {'detail': 'This store is currently unpublished.'},

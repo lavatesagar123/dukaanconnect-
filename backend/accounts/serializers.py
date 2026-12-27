@@ -29,6 +29,8 @@ def serialize_user(user):
         'full_name': full_name,
         'mobile_number': profile.mobile_number if profile else '',
         'email': user.email,
+        'role': 'SUPER_ADMIN' if user.is_superuser else 'SHOP_OWNER',
+        'is_superuser': bool(user.is_superuser),
     }
 
 

@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'shops',
     'products',
     'orders',
+    'platform_admin',
 ]
 
 MIDDLEWARE = [
@@ -147,6 +148,11 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 PEXELS_API_KEY = os.getenv('PEXELS_API_KEY', '').strip()
+
+SUPER_ADMIN_USERNAME = os.getenv('SUPER_ADMIN_USERNAME', 'superadmin').strip()
+SUPER_ADMIN_EMAIL = os.getenv('SUPER_ADMIN_EMAIL', '').strip()
+SUPER_ADMIN_PASSWORD = os.getenv('SUPER_ADMIN_PASSWORD', '')
+SUPER_ADMIN_MOBILE = os.getenv('SUPER_ADMIN_MOBILE', '').strip()
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (

@@ -28,7 +28,11 @@ def get_owner_shop(user):
 
 
 def get_published_shop(slug):
-    return Shop.objects.filter(slug__iexact=slug, is_published=True).first()
+    return (
+        Shop.objects.filter(slug__iexact=slug, is_published=True)
+        .exclude(approval_status='suspended')
+        .first()
+    )
 
 
 def is_valid_cart_token(token):

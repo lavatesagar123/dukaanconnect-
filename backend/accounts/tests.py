@@ -381,3 +381,35 @@ class AuthApiTests(APITestCase):
         self.assertNotIn(
             'Stranger', [o['customer_name'] for o in resp.data['recent_orders']]
         )
+
+    def test_common_login_returns_role_for_owner_and_superadmin(self):
+        owner_login = self.client.post(
+            self.login_url,
+            {'identifier': 'owner_demo', 'password': self.password},
+            format='json',
+        )
+        self.assertEqual(owner_login.status_code, 200)
+        self.assertEqual(owner_login.data['user']['role'], 'SHOP_OWNER')
+        self.assertFalse(owner_login.data['user']['is_superuser'])
+
+        owner_token = owner_login.data['access']
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {owner_token}')
+        self.assertEqual(
+            self.client.get('/api/platform-admin/dashboard/').status_code, 403
+        )
+
+        admin_pw = make_password()
+        User.objects.create_superuser(
+            username='admin_common',
+            email='admin_common@example.com',
+            password=admin_pw,
+        )
+        self.client.credentials()
+        admin_login = self.client.post(
+            self.login_url,
+            {'identifier': 'admin_common@example.com', 'password': admin_pw},
+            format='json',
+        )
+        self.assertEqual(admin_login.status_code, 200)
+        self.assertEqual(admin_login.data['user']['role'], 'SUPER_ADMIN')
+        self.assertTrue(admin_login.data['user']['is_superuser'])
