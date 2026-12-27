@@ -1,11 +1,11 @@
 .dashboard-layout-shell {
-  min-height: 100vh;
+  height: 100vh;
   display: flex;
   background-color: #f4f7f5;
   color: #15241c;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 /* Left Sidebar */
@@ -13,13 +13,13 @@
   width: 224px;
   flex-shrink: 0;
   height: 100vh;
-  position: sticky;
-  top: 0;
+  position: relative;
   background-color: #ffffff;
   border-right: 1px solid #e1eae4;
   padding: 20px 14px 16px;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .dashboard-layout-brand {
@@ -126,11 +126,16 @@
 .dashboard-layout-main-wrap {
   flex: 1;
   min-width: 0;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .dashboard-layout-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   background-color: #ffffff;
   border-bottom: 1px solid #e1eae4;
   padding: 16px 28px;
@@ -194,10 +199,150 @@
   background-color: currentColor;
 }
 
+.dashboard-layout-profile-wrap {
+  position: relative;
+}
+
 .dashboard-layout-profile {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.dashboard-layout-profile:hover {
+  background-color: #f4f7f5;
+  border-color: #e1eae4;
+}
+
+.dashboard-layout-profile-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 276px;
+  background-color: #ffffff;
+  border: 1px solid #dbe5dd;
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(10, 77, 48, 0.14);
+  padding: 14px;
+  z-index: 50;
+}
+
+.dashboard-layout-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e6eee8;
+}
+
+.dashboard-layout-menu-avatar,
+.dashboard-layout-menu-avatar-img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dashboard-layout-menu-avatar {
+  background-color: #e6f7ec;
+  color: #0f6b43;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dashboard-layout-menu-avatar-img {
+  object-fit: cover;
+  border: 1px solid #dbe5dd;
+}
+
+.dashboard-layout-menu-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dashboard-layout-menu-meta strong {
+  font-size: 0.94rem;
+  color: #15241c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dashboard-layout-menu-meta span {
+  font-size: 0.8rem;
+  color: #66766c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dashboard-layout-menu-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e6eee8;
+}
+
+.dashboard-layout-menu-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.dashboard-layout-menu-row span {
+  color: #66766c;
+  flex-shrink: 0;
+}
+
+.dashboard-layout-menu-row strong {
+  color: #15241c;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.dashboard-layout-menu-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.dashboard-layout-menu-btn {
+  height: 36px;
+  border: 1px solid #dbe5dd;
+  border-radius: 9px;
+  background-color: #ffffff;
+  color: #15241c;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dashboard-layout-menu-btn:hover {
+  background-color: #f4f7f5;
+}
+
+.dashboard-layout-menu-logout {
+  color: #b42318;
+  border-color: #fecdca;
+}
+
+.dashboard-layout-menu-logout:hover {
+  background-color: #fef3f2;
 }
 
 .dashboard-layout-avatar,
@@ -331,6 +476,19 @@
 
 /* Mobile: hide sidebar, show bottom nav */
 @media (max-width: 768px) {
+  .dashboard-layout-shell {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: visible;
+    overflow-x: hidden;
+  }
+
+  .dashboard-layout-main-wrap {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: visible;
+  }
+
   .dashboard-layout-sidebar {
     display: none;
   }
@@ -364,7 +522,7 @@
     background-color: #ffffff;
     border-top: 1px solid #e1eae4;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     z-index: 40;
   }
 

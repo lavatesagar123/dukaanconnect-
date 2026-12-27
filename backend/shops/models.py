@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils.text import slugify
 
 
 class Shop(models.Model):
@@ -39,8 +40,20 @@ class Shop(models.Model):
     pickup_available = models.BooleanField(default=True)
     gst_number = models.CharField(max_length=15, blank=True)
     is_open = models.BooleanField(default=True)
+    is_published = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.name) or 'shop'
+            slug = base_slug
+            counter = 2
+            while Shop.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f'{base_slug}-{counter}'
+                counter += 1
+            self.slug = slug
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name

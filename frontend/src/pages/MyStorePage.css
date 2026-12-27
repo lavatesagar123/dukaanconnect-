@@ -1,0 +1,347 @@
+.mystore-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.mystore-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.mystore-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #15241c;
+}
+
+.mystore-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  color: #66766c;
+}
+
+.mystore-status-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mystore-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.mystore-badge-live {
+  background-color: #e6f7ec;
+  color: #0f6b43;
+}
+
+.mystore-badge-draft {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.mystore-card {
+  background-color: #ffffff;
+  border: 1px solid #e1eae4;
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: 0 2px 10px rgba(15, 107, 67, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mystore-loading {
+  text-align: center;
+  color: #66766c;
+  padding: 36px;
+}
+
+.mystore-card-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #15241c;
+}
+
+.mystore-alert {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.mystore-alert-error {
+  background-color: #fef3f2;
+  border: 1px solid #fecdca;
+  color: #b42318;
+}
+
+.mystore-alert-success {
+  background-color: #e6f7ec;
+  border: 1px solid #b8e3c7;
+  color: #0f6b43;
+}
+
+.mystore-url-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mystore-url-box {
+  flex: 1;
+  min-width: 220px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background-color: #f4f7f5;
+  border: 1px solid #dbe5dd;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #0f6b43;
+  word-break: break-all;
+}
+
+.mystore-quick-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mystore-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mystore-btn-primary {
+  border: none;
+  background-color: #0f6b43;
+  color: #ffffff;
+}
+
+.mystore-btn-primary:hover:not(:disabled) {
+  background-color: #0a4d30;
+}
+
+.mystore-btn-outline {
+  border: 1px solid #ced8d2;
+  background-color: #ffffff;
+  color: #15241c;
+}
+
+.mystore-btn-outline:hover:not(:disabled) {
+  background-color: #f4f7f5;
+}
+
+.mystore-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.mystore-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.mystore-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #15241c;
+}
+
+.mystore-input {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #ced8d2;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: #15241c;
+  background-color: #ffffff;
+}
+
+.mystore-input:focus {
+  outline: none;
+  border-color: #0f6b43;
+}
+
+.mystore-input-error {
+  border-color: #b42318;
+}
+
+.mystore-field-error {
+  color: #b42318;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.mystore-slug-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.mystore-slug-prefix {
+  height: 40px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  background-color: #f4f7f5;
+  border: 1px solid #ced8d2;
+  border-right: none;
+  border-radius: 10px 0 0 10px;
+  color: #66766c;
+  font-size: 0.88rem;
+}
+
+.mystore-slug-input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0 10px 10px 0;
+}
+
+.mystore-textarea {
+  height: auto;
+  min-height: 70px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.mystore-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mystore-logo-img,
+.mystore-logo-placeholder {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.mystore-logo-img {
+  object-fit: cover;
+  border: 1px solid #dbe5dd;
+}
+
+.mystore-logo-placeholder {
+  background-color: #e6f7ec;
+  color: #0f6b43;
+  font-weight: 700;
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mystore-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* QR Modal */
+.mystore-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(21, 36, 28, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 60;
+}
+
+.mystore-modal {
+  width: 100%;
+  max-width: 380px;
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 22px 24px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(10, 77, 48, 0.18);
+}
+
+.mystore-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mystore-modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.mystore-close-btn {
+  border: none;
+  background: transparent;
+  font-size: 1.5rem;
+  color: #66766c;
+  cursor: pointer;
+}
+
+.mystore-modal-sub {
+  margin: 8px 0 16px;
+  font-size: 0.88rem;
+  color: #66766c;
+}
+
+.mystore-qr-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border: 1px solid #e1eae4;
+  border-radius: 12px;
+  background-color: #ffffff;
+}
+
+.mystore-qr-img {
+  width: 220px;
+  height: 220px;
+}
+
+.mystore-qr-url {
+  margin: 12px 0 16px;
+  font-size: 0.8rem;
+  color: #0f6b43;
+  word-break: break-all;
+}
+
+.mystore-modal-actions {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .mystore-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}

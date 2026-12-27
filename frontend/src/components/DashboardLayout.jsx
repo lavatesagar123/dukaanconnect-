@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { getCurrentOwner, logoutOwner } from '../api/auth';
 import './DashboardLayout.css';
@@ -17,6 +17,7 @@ const CATEGORY_LABELS = {
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: 'dashboard', end: true },
+  { to: '/dashboard/my-store', label: 'My Store', icon: 'store', end: false },
   { to: '/dashboard/orders', label: 'Orders', icon: 'orders', end: false },
   { to: '/dashboard/products', label: 'Products', icon: 'products', end: false },
   { to: '/dashboard/payments', label: 'Payments', icon: 'payments', end: false },
@@ -73,6 +74,14 @@ function NavIcon({ name }) {
           <rect x="13.5" y="3.5" width="7" height="7" rx="1.8" />
           <rect x="3.5" y="13.5" width="7" height="7" rx="1.8" />
           <rect x="13.5" y="13.5" width="7" height="7" rx="1.8" />
+        </svg>
+      );
+    case 'store':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 9.5L4.5 4h15L21 9.5" />
+          <path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+          <path d="M5 12.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6.5" />
         </svg>
       );
     case 'orders':
@@ -132,6 +141,8 @@ function DashboardLayout() {
   const [ownerData, setOwnerData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef(null);
 
   const fetchOwner = useCallback(async () => {
     setIsLoading(true);
@@ -155,6 +166,25 @@ function DashboardLayout() {
     fetchOwner();
   }, [fetchOwner]);
 
+  useEffect(() => {
+    function handleOutsideClick(event) {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setProfileOpen(false);
+      }
+    }
+    function handleEscape(event) {
+      if (event.key === 'Escape') {
+        setProfileOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
+
   function handleLogout() {
     logoutOwner();
     navigate('/login', { replace: true });
@@ -169,7 +199,6 @@ function DashboardLayout() {
     ? CATEGORY_LABELS[shop.shop_category] || ''
     : '';
   const shopMeta = [categoryLabel, shop?.city || ''].filter(Boolean).join(' • ');
-  const isOpen = Boolean(shop?.is_open);
 
   return (
     <div className="dashboard-layout-shell">
@@ -230,34 +259,98 @@ function DashboardLayout() {
           </div>
 
           <div className="dashboard-layout-header-right">
-            {!isLoading && shop && (
-              <span
-                className={`dashboard-layout-status${
-                  isOpen
-                    ? ' dashboard-layout-status-open'
-                    : ' dashboard-layout-status-closed'
-                }`}
+            <div className="dashboard-layout-profile-wrap" ref={profileRef}>
+              <button
+                type="button"
+                className="dashboard-layout-profile"
+                onClick={() => setProfileOpen((prev) => !prev)}
+                aria-expanded={profileOpen}
+                aria-haspopup="menu"
               >
-                <span className="dashboard-layout-status-dot" aria-hidden="true" />
-                {isOpen ? 'Open' : 'Closed'}
-              </span>
-            )}
-
-            <div className="dashboard-layout-profile">
-              {shop?.logo_url ? (
-                <img
-                  src={shop.logo_url}
-                  alt={shopName}
-                  className="dashboard-layout-avatar-img"
-                />
-              ) : (
-                <span className="dashboard-layout-avatar" aria-hidden="true">
-                  {getInitials(ownerName)}
+                {shop?.logo_url ? (
+                  <img
+                    src={shop.logo_url}
+                    alt={shopName}
+                    className="dashboard-layout-avatar-img"
+                  />
+                ) : (
+                  <span className="dashboard-layout-avatar" aria-hidden="true">
+                    {getInitials(ownerName)}
+                  </span>
+                )}
+                <span className="dashboard-layout-owner-name">
+                  {isLoading ? '' : ownerName}
                 </span>
+              </button>
+
+              {profileOpen && !isLoading && (
+                <div className="dashboard-layout-profile-menu" role="menu">
+                  <div className="dashboard-layout-menu-header">
+                    {shop?.logo_url ? (
+                      <img
+                        src={shop.logo_url}
+                        alt={shopName}
+                        className="dashboard-layout-menu-avatar-img"
+                      />
+                    ) : (
+                      <span className="dashboard-layout-menu-avatar" aria-hidden="true">
+                        {getInitials(ownerName)}
+                      </span>
+                    )}
+                    <div className="dashboard-layout-menu-meta">
+                      <strong>{ownerName}</strong>
+                      <span>{shopName}</span>
+                    </div>
+                  </div>
+
+                  <div className="dashboard-layout-menu-details">
+                    {user.mobile_number && (
+                      <div className="dashboard-layout-menu-row">
+                        <span>Mobile</span>
+                        <strong>{user.mobile_number}</strong>
+                      </div>
+                    )}
+                    {user.email && (
+                      <div className="dashboard-layout-menu-row">
+                        <span>Email</span>
+                        <strong>{user.email}</strong>
+                      </div>
+                    )}
+                    {categoryLabel && (
+                      <div className="dashboard-layout-menu-row">
+                        <span>Category</span>
+                        <strong>{categoryLabel}</strong>
+                      </div>
+                    )}
+                    {shop?.city && (
+                      <div className="dashboard-layout-menu-row">
+                        <span>City</span>
+                        <strong>{shop.city}</strong>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="dashboard-layout-menu-actions">
+                    <button
+                      type="button"
+                      className="dashboard-layout-menu-btn"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        navigate('/dashboard/settings');
+                      }}
+                    >
+                      Settings
+                    </button>
+                    <button
+                      type="button"
+                      className="dashboard-layout-menu-btn dashboard-layout-menu-logout"
+                      onClick={handleLogout}
+                    >
+                      Logout
+                    </button>
+                  </div>
+                </div>
               )}
-              <span className="dashboard-layout-owner-name">
-                {isLoading ? '' : ownerName}
-              </span>
             </div>
 
             <button
