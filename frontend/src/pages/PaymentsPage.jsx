@@ -53,6 +53,7 @@ function PaymentsPage() {
         >
           <option value="">All Payments</option>
           <option value="paid">Paid</option>
+          <option value="pending_verification">Pending Verification</option>
           <option value="pending">Pending</option>
         </select>
       </div>
@@ -100,6 +101,7 @@ function PaymentsPage() {
                   <th>Order ID</th>
                   <th>Customer</th>
                   <th>Method</th>
+                  <th>Reference</th>
                   <th>Amount</th>
                   <th>Status</th>
                 </tr>
@@ -110,6 +112,7 @@ function PaymentsPage() {
                     <td className="payments-code">{row.order_code}</td>
                     <td>{row.customer_name}</td>
                     <td>{row.payment_method_display}</td>
+                    <td>{row.upi_reference || '-'}</td>
                     <td>{formatCurrency(row.total_amount)}</td>
                     <td>
                       <span

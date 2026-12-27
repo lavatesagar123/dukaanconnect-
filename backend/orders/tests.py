@@ -29,6 +29,7 @@ class PublicCartCheckoutTests(TestCase):
             slug='fresh-kirana',
             whatsapp_number='919876543210',
             address='Main Road, Pune',
+            upi_id='freshkirana@upi',
             delivery_available=True,
             pickup_available=True,
             is_published=True,
@@ -162,7 +163,7 @@ class PublicCartCheckoutTests(TestCase):
         )
         self.assertEqual(res.status_code, 400)
 
-        # Valid checkout (must stay payment_status='pending')
+        # Valid UPI checkout (must stay payment_status='pending_verification')
         res = self.client.post(
             f'/api/orders/public/{self.shop1.slug}/checkout/',
             {
@@ -172,13 +173,16 @@ class PublicCartCheckoutTests(TestCase):
                 'fulfillment_type': 'delivery',
                 'customer_address': 'Flat 101, Green Park, Pune',
                 'payment_method': 'upi',
+                'upi_reference': 'UTR123456789',
+                'payment_status': 'paid',  # Must be ignored
                 'notes': 'Call on arrival',
             },
             format='json',
         )
         self.assertEqual(res.status_code, 201)
         order_data = res.data['order']
-        self.assertEqual(order_data['payment_status'], 'pending')
+        self.assertEqual(order_data['payment_status'], 'pending_verification')
+        self.assertEqual(order_data['upi_reference'], 'UTR123456789')
         self.assertEqual(order_data['order_status'], 'new')
         self.assertEqual(order_data['fulfillment_type'], 'delivery')
         self.assertEqual(Decimal(str(order_data['total_amount'])), Decimal('180.00'))
@@ -300,3 +304,23 @@ class PublicCartCheckoutTests(TestCase):
         self.assertEqual(Decimal(str(res.data['order']['subtotal_amount'])), Decimal('240.00'))
         self.assertEqual(Decimal(str(res.data['order']['delivery_charge'])), Decimal('0.00'))
         self.assertEqual(Decimal(str(res.data['order']['total_amount'])), Decimal('240.00'))
+
+        # Verify owner payment summary & confirmation flow
+        upi_order_id = res.data['order']['id']
+        self.client.force_authenticate(user=self.owner1)
+        summary = self.client.get('/api/orders/payments/')
+        self.assertEqual(summary.status_code, 200)
+        self.assertEqual(Decimal(str(summary.data['total_collected'])), Decimal('0.00'))
+        self.assertEqual(Decimal(str(summary.data['pending_payments'])), Decimal('460.00'))
+
+        confirm = self.client.patch(
+            f'/api/orders/{upi_order_id}/',
+            {'payment_status': 'paid'},
+            format='json',
+        )
+        self.assertEqual(confirm.status_code, 200)
+        self.assertEqual(confirm.data['payment_status'], 'paid')
+
+        summary_after = self.client.get('/api/orders/payments/')
+        self.assertEqual(Decimal(str(summary_after.data['total_collected'])), Decimal('240.00'))
+        self.assertEqual(Decimal(str(summary_after.data['pending_payments'])), Decimal('220.00'))

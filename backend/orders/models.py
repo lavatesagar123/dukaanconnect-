@@ -13,6 +13,7 @@ class Order(models.Model):
 
     PAYMENT_STATUS_CHOICES = [
         ('pending', 'Pending'),
+        ('pending_verification', 'Pending Verification'),
         ('paid', 'Paid'),
     ]
 
@@ -49,10 +50,11 @@ class Order(models.Model):
         default='cash',
     )
     payment_status = models.CharField(
-        max_length=20,
+        max_length=24,
         choices=PAYMENT_STATUS_CHOICES,
         default='pending',
     )
+    upi_reference = models.CharField(max_length=100, blank=True, default='')
     order_status = models.CharField(
         max_length=20,
         choices=ORDER_STATUS_CHOICES,

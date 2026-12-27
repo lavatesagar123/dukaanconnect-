@@ -53,6 +53,10 @@ function buildWhatsAppOrderUrl(shop, order) {
     `Payment Status: ${order.payment_status_display || 'Pending'}`
   );
 
+  if (order.upi_reference) {
+    lines.push(`UPI Ref: ${order.upi_reference}`);
+  }
+
   if (order.notes) {
     lines.push(`Notes: ${order.notes}`);
   }
@@ -102,6 +106,8 @@ function PublicStorePage() {
   const [fulfillmentType, setFulfillmentType] = useState('pickup');
   const [customerAddress, setCustomerAddress] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [upiReference, setUpiReference] = useState('');
+  const [upiCopied, setUpiCopied] = useState(false);
   const [notes, setNotes] = useState('');
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
@@ -229,6 +235,7 @@ function PublicStorePage() {
         fulfillment_type: fulfillmentType,
         customer_address: fulfillmentType === 'delivery' ? customerAddress : '',
         payment_method: paymentMethod,
+        upi_reference: paymentMethod === 'upi' ? upiReference.trim() : '',
         notes,
       });
 
@@ -248,6 +255,8 @@ function PublicStorePage() {
       setCustomerName('');
       setCustomerPhone('');
       setCustomerAddress('');
+      setUpiReference('');
+      setUpiCopied(false);
       setNotes('');
 
       // Refresh live product stock
@@ -313,6 +322,18 @@ function PublicStorePage() {
         : shopDeliveryCharge
       : 0;
   const estimatedTotal = cartSubtotal + computedDeliveryCharge;
+  const hasUpiConfigured = Boolean(store.upi_id || store.upi_qr_code_url);
+
+  async function handleCopyUpiId() {
+    if (!store.upi_id) return;
+    try {
+      await navigator.clipboard.writeText(store.upi_id);
+      setUpiCopied(true);
+      setTimeout(() => setUpiCopied(false), 2000);
+    } catch {
+      setUpiCopied(false);
+    }
+  }
 
   return (
     <div className="pubstore-page">
@@ -736,20 +757,85 @@ function PublicStorePage() {
                         </label>
                       )}
 
-                      <label className="pubstore-field">
-                        <span>Payment Method</span>
-                        <select
-                          value={paymentMethod}
-                          onChange={(e) => setPaymentMethod(e.target.value)}
-                        >
-                          <option value="cash">Cash</option>
-                          <option value="upi">UPI (Pay after confirmation)</option>
-                        </select>
-                        <small className="pubstore-field-hint">
-                          Payment stays <strong>Pending</strong> until verified
-                          by the shop owner.
-                        </small>
-                      </label>
+                      <div className="pubstore-field">
+                        <span>Payment Method *</span>
+                        <div className="pubstore-radio-row">
+                          <label className="pubstore-radio-pill">
+                            <input
+                              type="radio"
+                              name="payment_method"
+                              value="cash"
+                              checked={paymentMethod === 'cash'}
+                              onChange={() => setPaymentMethod('cash')}
+                            />
+                            <span>Cash on Delivery</span>
+                          </label>
+                          {hasUpiConfigured && (
+                            <label className="pubstore-radio-pill">
+                              <input
+                                type="radio"
+                                name="payment_method"
+                                value="upi"
+                                checked={paymentMethod === 'upi'}
+                                onChange={() => setPaymentMethod('upi')}
+                              />
+                              <span>UPI</span>
+                            </label>
+                          )}
+                        </div>
+
+                        {paymentMethod === 'upi' && hasUpiConfigured && (
+                          <div className="pubstore-upi-box">
+                            {store.upi_qr_code_url && (
+                              <img
+                                src={store.upi_qr_code_url}
+                                alt={`${store.name} UPI QR Code`}
+                                className="pubstore-upi-qr"
+                              />
+                            )}
+                            {store.upi_id && (
+                              <div className="pubstore-upi-id-row">
+                                <span className="pubstore-upi-id-text">
+                                  UPI ID: <strong>{store.upi_id}</strong>
+                                </span>
+                                <button
+                                  type="button"
+                                  className="pubstore-copy-btn"
+                                  onClick={handleCopyUpiId}
+                                >
+                                  {upiCopied ? 'Copied!' : 'Copy UPI ID'}
+                                </button>
+                              </div>
+                            )}
+                            <label className="pubstore-field pubstore-upi-ref-field">
+                              <span>
+                                UPI Transaction Reference / UTR (optional)
+                              </span>
+                              <input
+                                type="text"
+                                maxLength={100}
+                                value={upiReference}
+                                onChange={(e) =>
+                                  setUpiReference(e.target.value)
+                                }
+                                placeholder="e.g. 123456789012"
+                              />
+                            </label>
+                            <small className="pubstore-field-hint">
+                              Payment status defaults to{' '}
+                              <strong>Pending Verification</strong> until
+                              confirmed by the shop owner.
+                            </small>
+                          </div>
+                        )}
+
+                        {paymentMethod === 'cash' && (
+                          <small className="pubstore-field-hint">
+                            Pay with cash when you receive or pick up your
+                            order.
+                          </small>
+                        )}
+                      </div>
 
                       <label className="pubstore-field">
                         <span>Notes (optional)</span>

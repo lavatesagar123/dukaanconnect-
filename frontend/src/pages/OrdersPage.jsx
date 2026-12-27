@@ -11,6 +11,7 @@ const ORDER_STATUSES = [
 
 const PAYMENT_STATUSES = [
   { value: 'pending', label: 'Pending' },
+  { value: 'pending_verification', label: 'Pending Verification' },
   { value: 'paid', label: 'Paid' },
 ];
 
@@ -268,6 +269,31 @@ function OrdersPage() {
                   ? ` — ${selectedOrder.customer_address}`
                   : ''}
               </p>
+            )}
+
+            {selectedOrder.payment_method && (
+              <p className="orders-notes">
+                <strong>Payment Method:</strong>{' '}
+                {selectedOrder.payment_method_display}
+                {selectedOrder.upi_reference
+                  ? ` • Ref: ${selectedOrder.upi_reference}`
+                  : ''}
+              </p>
+            )}
+
+            {selectedOrder.payment_status === 'pending_verification' && (
+              <button
+                type="button"
+                className="orders-view-btn"
+                disabled={isUpdating}
+                onClick={() =>
+                  handleOrderUpdate(selectedOrder.id, {
+                    payment_status: 'paid',
+                  })
+                }
+              >
+                {isUpdating ? 'Confirming...' : 'Confirm Payment Received'}
+              </button>
             )}
 
             {selectedOrder.notes && (

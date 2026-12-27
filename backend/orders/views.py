@@ -111,15 +111,15 @@ class PaymentsSummaryView(APIView):
             or 0
         )
         pending_payments = (
-            active_orders.filter(payment_status='pending').aggregate(
-                total=Sum('total_amount')
-            )['total']
+            active_orders.filter(
+                payment_status__in=('pending', 'pending_verification')
+            ).aggregate(total=Sum('total_amount'))['total']
             or 0
         )
 
         history_qs = active_orders.order_by('-created_at')
         payment_filter = request.query_params.get('payment_status', '').strip()
-        if payment_filter in ('paid', 'pending'):
+        if payment_filter in ('paid', 'pending', 'pending_verification'):
             history_qs = history_qs.filter(payment_status=payment_filter)
 
         history = [
@@ -132,6 +132,7 @@ class PaymentsSummaryView(APIView):
                 'payment_method_display': order.get_payment_method_display(),
                 'payment_status': order.payment_status,
                 'payment_status_display': order.get_payment_status_display(),
+                'upi_reference': order.upi_reference,
                 'created_at': order.created_at,
             }
             for order in history_qs
@@ -388,6 +389,17 @@ class PublicCheckoutView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        payment_method = data['payment_method']
+        upi_reference = data['upi_reference'] if payment_method == 'upi' else ''
+        if payment_method == 'upi' and not (shop.upi_id or shop.upi_qr_code):
+            return Response(
+                {'detail': 'UPI payment is not configured for this store.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        initial_payment_status = (
+            'pending_verification' if payment_method == 'upi' else 'pending'
+        )
+
         with transaction.atomic():
             cart = (
                 Cart.objects.select_for_update()
@@ -471,8 +483,9 @@ class PublicCheckoutView(APIView):
                 subtotal_amount=subtotal,
                 delivery_charge=delivery_charge,
                 total_amount=total_amount,
-                payment_method=data['payment_method'],
-                payment_status='pending',
+                payment_method=payment_method,
+                payment_status=initial_payment_status,
+                upi_reference=upi_reference,
                 order_status='new',
                 notes=data['notes'],
             )

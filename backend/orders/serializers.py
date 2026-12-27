@@ -43,6 +43,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'payment_method_display',
             'payment_status',
             'payment_status_display',
+            'upi_reference',
             'order_status',
             'order_status_display',
             'notes',
@@ -60,6 +61,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'subtotal_amount',
             'delivery_charge',
             'total_amount',
+            'upi_reference',
             'notes',
             'items',
             'created_at',
@@ -181,6 +183,9 @@ class CheckoutSerializer(serializers.Serializer):
         choices=Order.PAYMENT_METHOD_CHOICES,
         default='cash',
     )
+    upi_reference = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default=''
+    )
     notes = serializers.CharField(required=False, allow_blank=True, default='')
 
     def validate_customer_name(self, value):
@@ -205,5 +210,6 @@ class CheckoutSerializer(serializers.Serializer):
                 {'customer_address': 'Delivery address is required for home delivery.'}
             )
         attrs['customer_address'] = address
+        attrs['upi_reference'] = (attrs.get('upi_reference') or '').strip()
         attrs['notes'] = (attrs.get('notes') or '').strip()
         return attrs

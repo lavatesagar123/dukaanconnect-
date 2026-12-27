@@ -99,6 +99,7 @@ class MyStoreSerializer(serializers.ModelSerializer):
 
 class PublicStoreSerializer(serializers.ModelSerializer):
     logo_url = serializers.SerializerMethodField()
+    upi_qr_code_url = serializers.SerializerMethodField()
     shop_category_display = serializers.CharField(
         source='get_shop_category_display', read_only=True
     )
@@ -113,6 +114,8 @@ class PublicStoreSerializer(serializers.ModelSerializer):
             'shop_category_display',
             'description',
             'logo_url',
+            'upi_id',
+            'upi_qr_code_url',
             'address',
             'city',
             'pin_code',
@@ -130,4 +133,11 @@ class PublicStoreSerializer(serializers.ModelSerializer):
             return None
         request = self.context.get('request')
         url = obj.logo.url
+        return request.build_absolute_uri(url) if request else url
+
+    def get_upi_qr_code_url(self, obj):
+        if not obj.upi_qr_code:
+            return None
+        request = self.context.get('request')
+        url = obj.upi_qr_code.url
         return request.build_absolute_uri(url) if request else url
